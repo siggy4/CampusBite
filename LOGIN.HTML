@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<title>Log in | CampusBite</title>
+<style>
+:root{--navy:#12295A;--g:#137A4B;--gd:#0E6B41;--bg:#F6F7F2;--ink:#14201A;--edge:#8E9C94}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--navy);font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:var(--ink);line-height:1.5}
+:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+.screen{position:relative;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:56px;padding:48px 24px;background:var(--bg)}
+.help{position:absolute;top:24px;right:24px;width:48px;height:48px;display:grid;place-items:center;border:2px solid var(--navy);border-radius:50%;background:#fff;color:var(--navy);font-size:20px;font-weight:800;text-decoration:none}
+.help:hover{background:var(--navy);color:#fff}
+.brand{display:flex;align-items:center;gap:20px}
+.logo-slot,.logo{width: 250px;height:88px;border-radius:16px}
+.logo-slot{border:2px dashed var(--edge);background:#fff}
+.divider{width:2px;height:64px;background:var(--navy)}
+.app{font-size:34px;font-weight:800;color:var(--g)}
+form{width:100%;max-width:760px;display:grid;grid-template-columns:1fr 1fr;gap:32px 72px}
+label{display:grid;gap:8px;font-weight:600;color:var(--navy)}
+input{height:52px;padding:0 16px;border:1.5px solid var(--edge);border-radius:12px;background:#fff;color:var(--ink);font:inherit}
+input:focus{border-color:var(--navy)}
+.actions{grid-column:1 / -1;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:24px}
+.btn{grid-column:2;height:52px;padding:0 48px;border:0;border-radius:26px;background:var(--g);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.btn:hover{background:var(--gd)}
+.forgot{grid-column:3;color:var(--navy);font-weight:600}
+@media(min-width:900px){body{padding:24px}.screen{min-height:calc(100vh - 48px);max-width:1280px;margin:0 auto;border-radius:28px}}
+@media(max-width:720px){.screen{gap:36px}.brand{flex-direction:column;text-align:center}.divider{width:72px;height:2px}form{grid-template-columns:1fr;gap:24px}.actions{grid-template-columns:1fr;justify-items:center}.btn,.forgot{grid-column:1}}
+</style>
+</head>
+<body>
+<main class="screen">
+<a class="help" href="#" aria-label="Help" title="Help">?</a>
+
+<div class="brand">
+<!-- LOGO SPACE: delete the next line and put your logo here, e.g. <img class="logo" src="logo.png" alt="Strathmore University"> -->
+<img class="logo" src="Strathmore logo.png" alt="Strathmore University"><div class="divider"></div>
+<div class="app">CampusBite</div>
+</div>
+
+<!-- Inputs have no name attribute yet, so Log in just opens home.html. Add names and a real action when the backend exists. -->
+<form action="home.html" id="login-form">
+<label>Username
+<input type="text" name="identity" autocomplete="username" placeholder="Student ID or university email" required>
+</label>
+<label>Password
+<input type="password" name="password" autocomplete="current-password" required>
+</label>
+<div class="actions">
+<button class="btn" type="submit">Log in</button>
+<a class="forgot" href="#">Forgot password?</a>
+</div>
+</form>
+</main>
+<script>
+document.querySelector('#login-form').addEventListener('submit', (event) => {
+	event.preventDefault();
+	const identity = new FormData(event.currentTarget).get('identity').trim();
+	const name = identity.includes('@')
+		? identity.split('@')[0].split(/[._-]/)[0]
+		: /^\d+$/.test(identity) ? 'Student' : identity.split(/[\s._-]/)[0];
+
+	sessionStorage.setItem('campusbiteIdentity', identity);
+	sessionStorage.setItem('campusbiteName', name || 'Student');
+	window.location.href = 'home.html';
+});
+</script>
+</body>
+</html>
