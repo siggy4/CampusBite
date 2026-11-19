@@ -1,0 +1,29 @@
+main{padding:0 0 170px}
+.page-hero{background:var(--navy);padding:48px 28px 32px;color:#fff}
+.page-hero h1{margin:0 0 4px;font-size:28px;font-weight:800}
+.page-hero p{margin:0;font-size:14px;opacity:.65}
+.slideshow{position:relative;height:240px;overflow:hidden;background:var(--navy)}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:24px 28px;opacity:0;transition:opacity .6s ease;pointer-events:none}
+.slide.active{opacity:1;pointer-events:auto}
+.slide-bg{position:absolute;inset:0;display:grid;place-items:center;font-size:100px;opacity:.15}
+.slide-gradient{position:absolute;inset:0;background:linear-gradient(to top,rgba(18,41,90,.95) 0%,rgba(18,41,90,.2) 70%,transparent 100%)}
+.slide-content{position:relative;z-index:1}
+.slide-tag{display:inline-block;padding:4px 12px;border-radius:12px;background:var(--g);color:#fff;font-size:12px;font-weight:700;margin-bottom:10px}
+.slide-name{font-size:24px;font-weight:800;color:#fff;margin:0 0 4px}
+.slide-desc{font-size:13px;color:rgba(255,255,255,.75);margin:0 0 14px}
+.slide-cta{display:inline-block;padding:10px 22px;background:#fff;color:var(--navy);border-radius:22px;font-size:13px;font-weight:800}
+.slide-dots{position:absolute;bottom:14px;right:20px;display:flex;gap:6px;z-index:2}
+.dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.3);transition:background .3s,width .3s;cursor:pointer}
+.dot.active{background:#fff;width:20px;border-radius:4px}
+.section{padding:28px 28px 0}
+.v-card{display:flex;align-items:center;gap:16px;background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px}
+.v-card:hover{border-color:var(--navy)}
+.v-emoji{width:60px;height:60px;border-radius:16px;display:grid;place-items:center;font-size:30px;flex-shrink:0}
+.v-info{flex:1}
+.v-info h3{margin:0 0 3px;font-size:16px;font-weight:800}
+.v-info p{margin:0 0 8px;font-size:13px;color:var(--mut)}
+.v-tags{display:flex;gap:6px;flex-wrap:wrap}
+.vtag{padding:3px 10px;border-radius:10px;font-size:11px;font-weight:700;background:var(--tint);color:#0A5A35}
+.vtag.vegan{background:var(--g);color:#fff}
+.vtag.busy{background:#FCE7BF;color:#5A3A00}
+.v-arrow{font-size:20px;color:var(--mut);flex-shrink:0}
