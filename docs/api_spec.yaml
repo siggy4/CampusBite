@@ -1,0 +1,638 @@
+# docs/api_spec.yaml
+openapi: "3.1.0"
+info:
+  title: CampusBite REST API
+  version: "1.0.0"
+  description: >
+    Synchronous Flask REST API for the CampusBite campus food-delivery platform.
+    Real-time updates are delivered via client-side 4-second HTTP short-polling
+    (Fetch API). No WebSockets, no Celery, no Redis.
+    Frontend uses CDN Bootstrap 5 + Leaflet.js — no npm build chain.
+
+servers:
+  - url: http://localhost:5000/api/v1
+    description: Local development (binds 0.0.0.0:5000 for LAN/Wi-Fi testing)
+
+# ==========================================================================
+# REUSABLE COMPONENTS
+# ==========================================================================
+components:
+  schemas:
+
+    # --- Enumerations -------------------------------------------------------
+
+    LedgerEntryType:
+      type: string
+      enum: [TOPUP, DEBIT_ESCROW, CREDIT_RELEASE, REFUND]
+      description: >
+        Financial invariant: Wallet.cached_balance MUST equal
+        SUM(LedgerEntry.amount) for all entries belonging to that wallet.
+        - TOPUP          : student loads money into wallet
+        - DEBIT_ESCROW   : funds ring-fenced at order placement
+        - CREDIT_RELEASE : vendor receives payment after handover confirmation
+        - REFUND         : escrowed funds returned on cancellation
+
+    ZoneType:
+      type: string
+      enum: [reading_hub, non_reading_hub]
+      description: >
+        reading_hub     → Silent Reading Zones (STMB Library, cubicles, labs).
+                          Delivery requests targeting these MUST return HTTP 422.
+        non_reading_hub → Valid drop-off points (Gazebos, Hostels, Courtyards).
+                          delivery_fee = KES 50 internal / KES 100+ hostels.
+
+    OrderStatus:
+      type: string
+      enum: [pending, confirmed, ready, in_transit, delivered, cancelled, refunded]
+
+    UserRole:
+      type: string
+      enum: [student, rider, vendor_admin, admin]
+
+    DeliveryStatus:
+      type: string
+      enum: [assigned, picked_up, delivered, failed]
+
+    EscrowStatus:
+      type: string
+      enum: [held, released, refunded]
+
+    # --- Core entity schemas ------------------------------------------------
+
+    User:
+      type: object
+      properties:
+        user_id:    { type: integer }
+        full_name:  { type: string }
+        email:      { type: string, format: email }
+        phone:      { type: string }
+        role:       { $ref: "#/components/schemas/UserRole" }
+        is_active:  { type: boolean }
+        created_at: { type: string, format: date-time }
+
+    Zone:
+      type: object
+      properties:
+        zone_id:      { type: integer }
+        name:         { type: string }
+        zone_type:    { $ref: "#/components/schemas/ZoneType" }
+        delivery_fee: { type: integer, description: "KES 50 internal / KES 100+ hostels" }
+        latitude:     { type: number }
+        longitude:    { type: number }
+        description:  { type: string }
+
+    Vendor:
+      type: object
+      properties:
+        vendor_id:   { type: integer }
+        name:        { type: string }
+        description: { type: string }
+        zone_id:     { type: integer }
+        is_open:     { type: boolean }
+        created_at:  { type: string, format: date-time }
+
+    MenuItem:
+      type: object
+      properties:
+        item_id:      { type: integer }
+        vendor_id:    { type: integer }
+        name:         { type: string }
+        description:  { type: string }
+        price:        { type: integer, description: "KES" }
+        category:     { type: string }
+        is_available: { type: boolean }
+        image_url:    { type: string }
+
+    PickupSlot:
+      type: object
+      properties:
+        slot_id:      { type: integer }
+        vendor_id:    { type: integer }
+        slot_time:    { type: string, format: date-time }
+        capacity:     { type: integer }
+        booked_count: { type: integer }
+        is_full:      { type: boolean, description: "true when booked_count >= capacity" }
+
+    OrderItem:
+      type: object
+      properties:
+        order_item_id: { type: integer }
+        item_id:       { type: integer }
+        quantity:      { type: integer, minimum: 1 }
+        unit_price:    { type: integer, description: "KES snapshot at order time" }
+
+    OrderRecord:
+      type: object
+      properties:
+        order_id:      { type: integer }
+        student_id:    { type: integer }
+        vendor_id:     { type: integer }
+        slot_id:       { type: integer }
+        drop_zone_id:  { type: integer }
+        status:        { $ref: "#/components/schemas/OrderStatus" }
+        total_amount:  { type: integer, description: "KES" }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/OrderItem" }
+        created_at:    { type: string, format: date-time }
+        updated_at:    { type: string, format: date-time }
+
+    WalletBalance:
+      type: object
+      properties:
+        wallet_id:
+          type: integer
+        cached_balance:
+          type: integer
+          description: "KES. Invariant: cached_balance == SUM(LedgerEntry.amount) for this wallet."
+
+    LedgerEntry:
+      type: object
+      properties:
+        entry_id:   { type: integer }
+        wallet_id:  { type: integer }
+        order_id:   { type: integer, nullable: true }
+        entry_type: { $ref: "#/components/schemas/LedgerEntryType" }
+        amount:     { type: integer, description: "KES; positive=credit, negative=debit" }
+        description: { type: string }
+        created_at: { type: string, format: date-time }
+
+    EscrowHold:
+      type: object
+      properties:
+        escrow_id:   { type: integer }
+        order_id:    { type: integer }
+        wallet_id:   { type: integer }
+        amount:      { type: integer, description: "KES ring-fenced" }
+        status:      { $ref: "#/components/schemas/EscrowStatus" }
+        created_at:  { type: string, format: date-time }
+        resolved_at: { type: string, format: date-time, nullable: true }
+
+    Delivery:
+      type: object
+      properties:
+        delivery_id:  { type: integer }
+        order_id:     { type: integer }
+        rider_id:     { type: integer }
+        drop_zone_id: { type: integer }
+        status:       { $ref: "#/components/schemas/DeliveryStatus" }
+        picked_up_at: { type: string, format: date-time, nullable: true }
+        delivered_at: { type: string, format: date-time, nullable: true }
+
+    # --- Error schemas -------------------------------------------------------
+
+    ErrorDetail:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+
+  # --- Reusable responses ----------------------------------------------------
+
+  responses:
+
+    HTTP200OK:
+      description: "Request succeeded."
+
+    HTTP201Created:
+      description: "Resource created successfully."
+
+    HTTP400BadRequest:
+      description: "Malformed request body or missing required fields."
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorDetail" }
+
+    HTTP401Unauthorized:
+      description: "Missing or invalid authentication credentials."
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorDetail" }
+
+    HTTP403HandoverMismatch:
+      description: >
+        4-digit handover code does not match the order record.
+        Escrow is NOT released. Rider must re-attempt with the correct code.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error: { type: string, example: "Invalid handover code." }
+
+    HTTP404NotFound:
+      description: "Resource not found."
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorDetail" }
+
+    HTTP409SlotFull:
+      description: >
+        Pickup slot has reached vendor capacity cap.
+        Client should present alternative slot times to the user.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+                example: "Slot is fully booked. Please choose another time."
+              available_slots:
+                type: array
+                items: { $ref: "#/components/schemas/PickupSlot" }
+
+    HTTP422ReadingZone:
+      description: >
+        Delivery to a Silent Reading Zone (STMB Library, cubicles, labs) is
+        not permitted. Client must re-submit with a non_reading_hub drop zone.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+                example: "Delivery to Silent Reading Zones is not allowed. Please choose a Gazebo, Hostel, or Courtyard."
+              permitted_zone_types:
+                type: array
+                items: { type: string }
+                example: [non_reading_hub]
+
+# ==========================================================================
+# PATHS
+# ==========================================================================
+paths:
+
+  # --------------------------------------------------------------------------
+  # Health
+  # --------------------------------------------------------------------------
+  /health:
+    get:
+      summary: Health check
+      responses:
+        "200":
+          description: "Service is running."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:  { type: string, example: ok }
+                  service: { type: string, example: campusbite-backend }
+
+  # --------------------------------------------------------------------------
+  # Auth
+  # --------------------------------------------------------------------------
+  /auth/register:
+    post:
+      summary: Register a new user (student or rider)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [full_name, email, phone, password, role]
+              properties:
+                full_name: { type: string }
+                email:     { type: string, format: email }
+                phone:     { type: string }
+                password:  { type: string, minLength: 8 }
+                role:      { $ref: "#/components/schemas/UserRole" }
+      responses:
+        "201": { $ref: "#/components/responses/HTTP201Created" }
+        "400": { $ref: "#/components/responses/HTTP400BadRequest" }
+
+  /auth/login:
+    post:
+      summary: Login and receive session token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:    { type: string, format: email }
+                password: { type: string }
+      responses:
+        "200":
+          description: "Login successful."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:   { type: string }
+                  user_id: { type: integer }
+                  role:    { $ref: "#/components/schemas/UserRole" }
+        "401": { $ref: "#/components/responses/HTTP401Unauthorized" }
+
+  # --------------------------------------------------------------------------
+  # Zones
+  # --------------------------------------------------------------------------
+  /zones:
+    get:
+      summary: List all zones with type and delivery fee
+      description: >
+        Returns all zones. Clients should use zone_type to filter:
+        - non_reading_hub → valid drop-off targets
+        - reading_hub     → display-only; selecting one for delivery shows HTTP 422 on order POST
+      responses:
+        "200":
+          description: "Zone list."
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Zone" }
+
+  # --------------------------------------------------------------------------
+  # Vendors
+  # --------------------------------------------------------------------------
+  /vendors:
+    get:
+      summary: List all open vendors
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Vendor" }
+
+  /vendors/{vendor_id}/menu:
+    get:
+      summary: Get menu items for a vendor
+      parameters:
+        - name: vendor_id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/MenuItem" }
+        "404": { $ref: "#/components/responses/HTTP404NotFound" }
+
+  # --------------------------------------------------------------------------
+  # Slots — HTTP 409 on capacity breach
+  # --------------------------------------------------------------------------
+  /vendors/{vendor_id}/slots:
+    get:
+      summary: List available pickup slots for a vendor
+      parameters:
+        - name: vendor_id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PickupSlot" }
+
+  /slots/{slot_id}/book:
+    post:
+      summary: >
+        Reserve a pickup slot (atomic write; returns HTTP 409 if at capacity).
+        Uses BEGIN IMMEDIATE TRANSACTION to prevent double-booking.
+      parameters:
+        - name: slot_id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: "Slot reserved. Proceed to place order."
+        "409":
+          $ref: "#/components/responses/HTTP409SlotFull"
+        "404":
+          $ref: "#/components/responses/HTTP404NotFound"
+
+  # --------------------------------------------------------------------------
+  # Orders — zone validation (HTTP 422 for reading_hub zones)
+  # --------------------------------------------------------------------------
+  /orders:
+    post:
+      summary: >
+        Place an order. Validates drop-off zone (422 for reading hubs),
+        checks slot capacity (409 if full), and escrows payment atomically.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [vendor_id, items, drop_zone_id, slot_id]
+              properties:
+                vendor_id:
+                  type: integer
+                slot_id:
+                  type: integer
+                drop_zone_id:
+                  type: integer
+                  description: "Must reference a non_reading_hub zone. HTTP 422 otherwise."
+                items:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [item_id, quantity]
+                    properties:
+                      item_id:  { type: integer }
+                      quantity: { type: integer, minimum: 1 }
+      responses:
+        "201":
+          description: "Order created. Payment escrowed. handover_code issued."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  order_id:      { type: integer }
+                  handover_code:
+                    type: string
+                    description: "4-digit code shown to student. Rider must match this to confirm handover."
+                  total_amount:  { type: integer }
+                  status:        { $ref: "#/components/schemas/OrderStatus" }
+        "409":
+          $ref: "#/components/responses/HTTP409SlotFull"
+        "422":
+          $ref: "#/components/responses/HTTP422ReadingZone"
+        "400":
+          $ref: "#/components/responses/HTTP400BadRequest"
+
+  /orders/{order_id}:
+    get:
+      summary: Get full order details
+      parameters:
+        - name: order_id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OrderRecord" }
+        "404": { $ref: "#/components/responses/HTTP404NotFound" }
+
+  /orders/{order_id}/status:
+    get:
+      summary: >
+        Poll order status — called every 4 seconds by client-side Fetch API
+        short-poll. Lightweight: returns status + updated_at only.
+      parameters:
+        - name: order_id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  order_id:   { type: integer }
+                  status:     { $ref: "#/components/schemas/OrderStatus" }
+                  updated_at: { type: string, format: date-time }
+        "404": { $ref: "#/components/responses/HTTP404NotFound" }
+
+  /orders/{order_id}/cancel:
+    post:
+      summary: Cancel an order and trigger REFUND LedgerEntry
+      parameters:
+        - name: order_id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: "Order cancelled. Escrow refunded to wallet."
+        "400": { $ref: "#/components/responses/HTTP400BadRequest" }
+
+  # --------------------------------------------------------------------------
+  # Handover — HTTP 403 on code mismatch; escrow released on match
+  # --------------------------------------------------------------------------
+  /orders/{order_id}/handover:
+    post:
+      summary: >
+        Rider submits 4-digit handover code for verification.
+        Returns HTTP 403 Forbidden if code does not match.
+        On match: order status → delivered, escrow released (CREDIT_RELEASE LedgerEntry created).
+      parameters:
+        - name: order_id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [handover_code]
+              properties:
+                handover_code:
+                  type: string
+                  pattern: "^[0-9]{4}$"
+                  description: "Exactly 4 numeric digits."
+      responses:
+        "200":
+          description: "Handover confirmed. Escrow released to vendor wallet."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:    { type: string, example: "Delivery confirmed. Payment released." }
+                  order_id:   { type: integer }
+                  status:     { type: string, example: delivered }
+        "403":
+          $ref: "#/components/responses/HTTP403HandoverMismatch"
+        "404":
+          $ref: "#/components/responses/HTTP404NotFound"
+
+  # --------------------------------------------------------------------------
+  # Wallet — TOPUP, balance, ledger history
+  # --------------------------------------------------------------------------
+  /wallet/balance:
+    get:
+      summary: Get current wallet balance
+      description: "cached_balance == SUM(LedgerEntry.amount) invariant guaranteed."
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WalletBalance" }
+        "401": { $ref: "#/components/responses/HTTP401Unauthorized" }
+
+  /wallet/topup:
+    post:
+      summary: Top up student wallet (creates TOPUP LedgerEntry)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount]
+              properties:
+                amount:
+                  type: integer
+                  minimum: 1
+                  description: "KES to add."
+      responses:
+        "200":
+          description: "Top-up applied. cached_balance updated."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WalletBalance" }
+        "400": { $ref: "#/components/responses/HTTP400BadRequest" }
+
+  /wallet/history:
+    get:
+      summary: Get ledger history for the authenticated user's wallet
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/LedgerEntry" }
+
+  # --------------------------------------------------------------------------
+  # Delivery (rider-facing)
+  # --------------------------------------------------------------------------
+  /delivery/assigned:
+    get:
+      summary: Get deliveries assigned to the authenticated rider
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Delivery" }
+
+  /delivery/{delivery_id}/pickup:
+    post:
+      summary: Rider confirms pickup from vendor (status → picked_up)
+      parameters:
+        - name: delivery_id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: "Pickup confirmed."
+        "404": { $ref: "#/components/responses/HTTP404NotFound" }

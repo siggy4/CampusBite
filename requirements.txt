@@ -1,0 +1,6 @@
+# requirements.txt — CampusBite backend dependencies
+# Stack: synchronous Flask only. No async frameworks, no Celery, no Redis.
+# SQLite3 ships with Python stdlib — no extra driver needed.
+flask==3.1.0
+werkzeug==3.1.3
+python-dotenv==1.1.0
