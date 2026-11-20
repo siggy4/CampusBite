@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="HOME.css">
+<title>Orders | CampusBite</title>
+<style>
+main{padding:40px 48px 170px}
+@media(max-width:600px){main{padding:28px 20px 170px}}
+
+.page-title{margin:0 0 4px;font-size:clamp(28px,4vw,40px);font-weight:800;color:var(--navy)}
+.page-sub{margin:0 0 36px;font-size:15px;color:var(--mut)}
+
+.orders-grid{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start}
+@media(max-width:860px){.orders-grid{grid-template-columns:1fr}}
+
+.col-title{font-size:18px;font-weight:800;color:var(--navy);margin:0 0 16px}
+
+/* in-progress card */
+.progress-card{background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:20px;margin-bottom:14px}
+.pc-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.pc-name{font-size:15px;font-weight:800;color:var(--navy)}
+.pc-status{padding:4px 12px;border-radius:12px;font-size:12px;font-weight:700}
+.pc-status.confirmed{background:var(--tint);color:#0A5A35}
+.pc-status.preparing{background:#FFF3CD;color:#856404}
+.pc-status.on-the-way{background:#E8F4FD;color:#1A5276}
+.progress-bar{display:flex;align-items:center;gap:0;margin-bottom:14px}
+.pb-step{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.pb-step.done{background:var(--g)}
+.pb-step.active{background:var(--navy)}
+.pc-meta{font-size:13px;color:var(--mut)}
+.pc-meta strong{color:var(--ink)}
+
+/* empty state */
+.empty-card{background:#fff;border:1.5px dashed var(--line);border-radius:20px;padding:28px 20px;text-align:center;color:var(--mut);font-size:14px;margin-bottom:14px}
+
+/* order again */
+.reorder-card{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:14px 18px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.reorder-card:hover{border-color:var(--navy)}
+.rc-info{font-size:14px;font-weight:600;color:var(--ink)}
+.rc-btn{padding:8px 18px;border:0;border-radius:16px;background:none;color:var(--g);font:inherit;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap}
+.rc-btn:hover{background:var(--tint)}
+
+/* past orders */
+.past-card{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer}
+.past-card:hover{border-color:var(--navy)}
+.past-left .past-name{font-size:15px;font-weight:800;color:var(--navy);margin:0 0 3px}
+.past-left .past-desc{font-size:13px;color:var(--mut);margin:0}
+.past-right{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.past-status{padding:4px 12px;border-radius:12px;font-size:12px;font-weight:700}
+.past-status.delivered{background:var(--tint);color:#0A5A35}
+.past-status.collected{background:var(--tint);color:#0A5A35}
+.past-status.refunded{background:#FFF3CD;color:#856404}
+.past-status.cancelled{background:#FDECEA;color:#C0392B}
+.past-amount{font-size:15px;font-weight:800;color:var(--navy)}
+</style>
+</head>
+<body>
+<div class="app">
+<main>
+  <h1 class="page-title">Orders</h1>
+  <p class="page-sub">Your current and past orders.</p>
+
+  <div class="orders-grid">
+
+    <!-- LEFT: in progress + order again -->
+    <div>
+      <p class="col-title">In progress</p>
+      <div id="progress-col"></div>
+
+      <p class="col-title" style="margin-top:8px">Order again</p>
+      <div id="reorder-col"></div>
+    </div>
+
+    <!-- RIGHT: past orders -->
+    <div>
+      <p class="col-title">Past orders</p>
+      <div id="past-col"></div>
+    </div>
+
+  </div>
+</main>
+
+<nav class="dock" aria-label="Main">
+  <a href="HOME.html" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></a>
+  <a href="orders.html" aria-current="page" aria-label="Orders" title="Orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></a>
+  <a href="vendors.html" aria-label="Vendors" title="Vendors"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16l1 5a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0z"/><path d="M5 12v8h14v-8"/><path d="M10 20v-5h4v5"/></svg></a>
+  <a href="wallet.html" aria-label="Wallet" title="Wallet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M3 7l12-3v3"/><circle cx="16.5" cy="13.5" r="1"/></svg></a>
+</nav>
+<a class="profile" href="account-settings.html" aria-label="Account" title="Account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></a>
+</div>
+
+<script>
+const PAST_ORDERS = [
+  {id:'#1041',vendor:'Upesi',desc:'Veggie bowl · Monday',total:380,status:'Collected',link:'vendor-upesi.html'},
+  {id:'#1037',vendor:'Pate',desc:'Pate platter · Delivered to Hostel B · Friday',total:350,status:'Delivered',link:'vendor-pate.html'},
+  {id:'#1032',vendor:'Kilimanjaro',desc:'Coffee and mandazi · Wednesday',total:210,status:'Collected',link:'vendor-kilimanjaro.html'},
+  {id:'#1029',vendor:'Pate',desc:'Chicken pie · Last week',total:350,status:'Refunded',link:'vendor-pate.html'},
+  {id:'#1024',vendor:'Strathmore Cafeteria',desc:'Chapati and stew · Last week',total:280,status:'Collected',link:'vendor-cafeteria.html'},
+  {id:'#1018',vendor:'Spring Olive',desc:'Beef burger · Delivered to Hostel B · Last week',total:380,status:'Delivered',link:'vendor-springolive.html'},
+];
+
+const REORDERS = [
+  {label:'Upesi · Veggie bowl · KES 380',link:'vendor-upesi.html'},
+  {label:'Pate · Pate platter · KES 350',link:'vendor-pate.html'},
+  {label:'Kilimanjaro · Coffee and mandazi · KES 210',link:'vendor-kilimanjaro.html'},
+];
+
+const live = JSON.parse(sessionStorage.getItem('lastOrder')||'null');
+
+// in-progress
+const progressCol = document.getElementById('progress-col');
+if(live && ['Confirmed','Preparing','On the way'].includes(live.status)){
+  const steps = ['Confirmed','Preparing','Ready','Collected'];
+  const idx = steps.indexOf(live.status);
+  const bars = steps.map((_,i)=>`<div class="pb-step ${i<idx?'done':i===idx?'active':''}"></div>`).join('');
+  const orderNum = '#' + Math.floor(1040+Math.random()*10);
+  progressCol.innerHTML=`
+    <div class="progress-card">
+      <div class="pc-head">
+        <span class="pc-name">Order ${orderNum} · ${live.vendor}</span>
+        <span class="pc-status ${live.status.toLowerCase().replace(' ','-')}">${live.status}</span>
+      </div>
+      <div class="progress-bar">${bars}</div>
+      <p class="pc-meta">${live.fulfillment==='pickup'?'Pickup '+live.slot:'Delivery on the way'} · Code <strong>${live.handoverCode||'—'}</strong> · KES ${live.total?.toLocaleString()}</p>
+    </div>`;
+} else {
+  progressCol.innerHTML=`<div class="empty-card">No active orders right now.</div>`;
+}
+
+// order again
+document.getElementById('reorder-col').innerHTML = REORDERS.map(r=>`
+  <div class="reorder-card">
+    <span class="rc-info">${r.label}</span>
+    <button class="rc-btn" onclick="location.href='${r.link}'">Order again</button>
+  </div>`).join('');
+
+// past orders
+document.getElementById('past-col').innerHTML = PAST_ORDERS.map(o=>`
+  <div class="past-card" onclick="location.href='${o.link}'">
+    <div class="past-left">
+      <p class="past-name">Order ${o.id} · ${o.vendor}</p>
+      <p class="past-desc">${o.desc}</p>
+    </div>
+    <div class="past-right">
+      <span class="past-status ${o.status.toLowerCase()}">${o.status}</span>
+      <span class="past-amount">KES ${o.total}</span>
+    </div>
+  </div>`).join('');
+</script>
+</body>
+</html>

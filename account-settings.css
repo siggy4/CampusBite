@@ -1,0 +1,25 @@
+main{padding:0 0 60px}
+.profile-hero{background:var(--navy);padding:48px 28px 40px;text-align:center;color:#fff;position:relative}
+.back-btn{position:absolute;top:20px;left:20px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.15);display:grid;place-items:center;font-size:18px;color:#fff;text-decoration:none}
+.avatar{width:80px;height:80px;border-radius:50%;background:rgba(255,255,255,.2);border:3px solid rgba(255,255,255,.35);display:grid;place-items:center;font-size:36px;margin:0 auto 14px}
+.ph-name{font-size:22px;font-weight:800;margin:0 0 4px}
+.ph-id{font-size:13px;opacity:.6;margin:0 0 10px}
+.ph-role{display:inline-block;padding:4px 14px;border-radius:14px;background:var(--g);font-size:12px;font-weight:700}
+.section{padding:24px 28px 0}
+.sg-label{font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;padding:0 2px}
+.settings-list{background:#fff;border:1.5px solid var(--line);border-radius:20px;overflow:hidden;margin-bottom:24px}
+.setting-row{display:flex;align-items:center;gap:14px;padding:16px 18px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .12s}
+.setting-row:last-child{border-bottom:0}
+.setting-row:hover{background:var(--bg)}
+.sr-icon{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:20px;flex-shrink:0}
+.sr-icon.blue{background:#E8F0FE}
+.sr-icon.green{background:#E8F5EC}
+.sr-icon.orange{background:#FFF3E0}
+.sr-icon.purple{background:#F3E8FF}
+.sr-icon.red{background:#FDECEA}
+.sr-text{flex:1}
+.sr-title{font-size:15px;font-weight:700}
+.sr-sub{font-size:12px;color:var(--mut);margin-top:2px}
+.sr-arrow{font-size:18px;color:var(--mut)}
+.logout-btn{display:block;margin:0 28px 28px;height:52px;border:0;border-radius:26px;background:#FDECEA;color:#C0392B;font:inherit;font-size:15px;font-weight:700;cursor:pointer;width:calc(100% - 56px)}
+.logout-btn:hover{background:#F5C6C6}
