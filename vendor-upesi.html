@@ -62,25 +62,25 @@
     <h3>Checkout</h3><p class="modal-sub">Upesi</p>
     <div class="step-dots"><span id="d1" class="active"></span><span id="d2"></span><span id="d3"></span></div>
     <div class="step active" id="step1">
-      <div class="toggle"><button class="active" id="btn-pickup" onclick="setF('pickup')">🏃 Pickup</button><button id="btn-delivery" onclick="setF('delivery')">🛵 Delivery</button></div>
-      <p style="font-size:13px;color:var(--mut);margin:0 0 20px">Pickup from Upesi counter · Delivery to hostels &amp; campus hubs</p>
-      <div class="modal-nav"><button class="next-btn" onclick="goStep(2)">Continue →</button></div>
+      <div class="toggle"><button class="active" id="btn-pickup" onclick="setF('pickup')">&#127939; Pickup</button><button id="btn-delivery" onclick="setF('delivery')">&#128693; Delivery</button></div>
+      <p style="font-size:13px;color:var(--mut);margin:0 0 20px">Pickup from Upesi counter &middot; Delivery to hostels &amp; campus hubs</p>
+      <div class="modal-nav"><button class="next-btn" onclick="goStep(2)">Continue &rarr;</button></div>
     </div>
     <div class="step" id="step2-pickup">
       <div class="slot-sec"><label>Pick a time slot</label><div class="slot-grid" id="slot-grid"></div></div>
-      <div class="modal-nav"><button class="back-btn" onclick="goStep(1)">← Back</button><button class="next-btn" id="s2p-next" onclick="goStep(3)" disabled>Continue →</button></div>
+      <div class="modal-nav"><button class="back-btn" onclick="goStep(1)">&larr; Back</button><button class="next-btn" id="s2p-next" onclick="goStep(3)" disabled>Continue &rarr;</button></div>
     </div>
     <div class="step" id="step2-delivery">
       <div class="zone-sec">
         <label>Delivery zone</label>
         <select id="zone-sel" onchange="updateFee()">
-          <option value="">— Select drop-off —</option>
+          <option value="">&mdash; Select drop-off &mdash;</option>
           <optgroup label="Campus Hubs (KES 50)"><option value="50">Phase 1 Gazebo</option><option value="50">Phase 2 Gazebo</option><option value="50">Sports Complex</option><option value="50">STC Courtyard</option><option value="50">Swimming Pool Pavilion</option></optgroup>
           <optgroup label="Hostels (KES 100+)"><option value="100">Madaraka A</option><option value="100">Madaraka B</option><option value="100">Madaraka C</option><option value="100">Madaraka D</option><option value="120">Qwetu</option><option value="120">Kavoka</option><option value="150">Parallel Four</option></optgroup>
         </select>
         <p class="fee-note" id="fee-note"></p>
       </div>
-      <div class="modal-nav"><button class="back-btn" onclick="goStep(1)">← Back</button><button class="next-btn" id="s2d-next" onclick="goStep(3)" disabled>Continue →</button></div>
+      <div class="modal-nav"><button class="back-btn" onclick="goStep(1)">&larr; Back</button><button class="next-btn" id="s2d-next" onclick="goStep(3)" disabled>Continue &rarr;</button></div>
     </div>
     <div class="step" id="step3">
       <div class="modal-items" id="modal-items"></div>
@@ -89,7 +89,7 @@
         <div class="row" id="del-row" style="display:none"><span>Delivery</span><span id="del-fee">KES 0</span></div>
         <div class="row total"><span>Total</span><span id="total">KES 0</span></div>
       </div>
-      <div class="modal-nav"><button class="back-btn" onclick="goStep(2)">← Back</button><button class="place-btn" onclick="checkout()">Place Order</button></div>
+      <div class="modal-nav"><button class="back-btn" onclick="goStep(2)">&larr; Back</button><button class="place-btn" onclick="checkout()">Place Order</button></div>
     </div>
   </div>
 </div>
@@ -103,6 +103,7 @@
 <a class="profile" href="account-settings.html" aria-label="Account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></a>
 
 <script>
+
 const MENU=[
   {id:1,name:"Lentil Dhal Bowl",desc:"Spiced red lentils, basmati rice, raita",price:280,cat:"mains",emoji:"🍛",stock:15,vegan:true,lf:true,bg:"#E3F4E5"},
   {id:2,name:"Falafel Wrap",desc:"Crispy falafel, hummus, pickled veg, flatbread",price:320,cat:"mains",emoji:"🌯",stock:10,vegan:true,lf:true,bg:"#E3F4E5"},
@@ -150,52 +151,21 @@ function renderMenu(){
   }).join("");
 }
 
-function renderSlots(){
-  document.getElementById("slot-grid").innerHTML=SLOTS.map(s=>`
-    <button class="slot${slot===s?" active":""}" onclick="pickSlot('${s}')" ${FULL.includes(s)?"disabled":""}>${s}${FULL.includes(s)?" ✕":""}</button>`).join("");
-}
-
-function renderCart(){
-  const items=Object.values(cart);
-  const count=items.reduce((s,i)=>s+i.qty,0);
-  const sub=items.reduce((s,i)=>s+i.price*i.qty,0);
-  const total=sub+(fulfillment==="delivery"?fee:0);
-  const summary=`${count} item${count!==1?'s':''} · KES ${sub.toLocaleString()}`;
-  document.getElementById("ob-summary").textContent=summary;
-  document.getElementById("mob-summary").textContent=summary;
-  const badge=document.getElementById("cart-badge");
-  badge.textContent=count;badge.style.display=count?"grid":"none";
-  document.getElementById("ob-btn").disabled=!count;
-  document.getElementById("mob-bar").classList.toggle("visible",count>0);
-  document.getElementById("modal-items").innerHTML=items.length
-    ?items.map(i=>`<div class="modal-item"><span class="mi-name">${i.name}</span><div class="mi-qty"><button onclick="chg(${i.id},-1)">−</button><span>${i.qty}</span><button onclick="chg(${i.id},1)">+</button></div><span class="mi-price">KES ${i.price*i.qty}</span></div>`).join("")
-    :'<p style="text-align:center;color:var(--mut);padding:16px 0">Your cart is empty</p>';
-  document.getElementById("slot-sec").style.display=items.length&&fulfillment==="pickup"?"":"none";
-  document.getElementById("zone-sec").style.display=items.length&&fulfillment==="delivery"?"":"none";
-  document.getElementById("del-row").style.display=fulfillment==="delivery"?"":"none";
-  document.getElementById("subtotal").textContent=`KES ${sub.toLocaleString()}`;
-  document.getElementById("del-fee").textContent=`KES ${fee}`;
-  document.getElementById("total").textContent=`KES ${total.toLocaleString()}`;
-  document.getElementById("place-btn").disabled=!(items.length&&((fulfillment==="pickup"&&slot)||(fulfillment==="delivery"&&fee>0)));
-  renderMenu();
-}
-
-function add(id){const i=MENU.find(x=>x.id===id);if(!i)return;cart[id]?cart[id].qty++:cart[id]={...i,qty:1};renderCart();}
-function chg(id,d){if(!cart[id])return;cart[id].qty+=d;if(cart[id].qty<=0)delete cart[id];renderCart();}
-function setF(t){fulfillment=t;document.getElementById("btn-pickup").classList.toggle("active",t==="pickup");document.getElementById("btn-delivery").classList.toggle("active",t==="delivery");renderCart();}
-function pickSlot(s){slot=s;renderSlots();renderCart();}
-function updateFee(){fee=parseInt(document.getElementById("zone-sel").value)||0;document.getElementById("fee-note").textContent=fee?`KES ${fee} delivery fee`:"";renderCart();}
-function openModal(){document.getElementById("overlay").classList.add("open");renderSlots();}
+let cart={},fulfillment="pickup",slot=null,fee=0,activeCat="all",currentStep=1;
+function goStep(n){currentStep=n;document.querySelectorAll('.step').forEach(s=>s.classList.remove('active'));if(n===1)document.getElementById('step1').classList.add('active');else if(n===2)document.getElementById(fulfillment==='pickup'?'step2-pickup':'step2-delivery').classList.add('active');else if(n===3){document.getElementById('step3').classList.add('active');renderReview();}['d1','d2','d3'].forEach((id,i)=>{const el=document.getElementById(id);el.className=i+1<n?'done':i+1===n?'active':'';});if(n===2&&fulfillment==='pickup')renderSlots();}
+function renderSlots(){document.getElementById("slot-grid").innerHTML=SLOTS.map(s=>`<button class="slot${slot===s?" active":""}" onclick="pickSlot('${s}')" ${FULL.includes(s)?"disabled":""}>${s}${FULL.includes(s)?" x":""}</button>`).join("");}
+function renderReview(){const items=Object.values(cart);const sub=items.reduce((s,i)=>s+i.price*i.qty,0);const total=sub+(fulfillment==="delivery"?fee:0);document.getElementById("modal-items").innerHTML=items.map(i=>`<div class="modal-item"><span class="mi-name">${i.name}</span><div class="mi-qty"><button onclick="chg(${i.id},-1)">-</button><span>${i.qty}</span><button onclick="chg(${i.id},1)">+</button></div><span class="mi-price">KES ${i.price*i.qty}</span></div>`).join("");document.getElementById("subtotal").textContent=`KES ${sub.toLocaleString()}`;document.getElementById("del-row").style.display=fulfillment==="delivery"?"":"none";document.getElementById("del-fee").textContent=`KES ${fee}`;document.getElementById("total").textContent=`KES ${total.toLocaleString()}`;}
+function updateCart(){const items=Object.values(cart);const count=items.reduce((s,i)=>s+i.qty,0);const sub=items.reduce((s,i)=>s+i.price*i.qty,0);const summary=`${count} item${count!==1?'s':''} - KES ${sub.toLocaleString()}`;document.getElementById("ob-summary").textContent=summary;document.getElementById("mob-summary").textContent=summary;const badge=document.getElementById("cart-badge");badge.textContent=count;badge.style.display=count?"grid":"none";document.getElementById("ob-btn").disabled=!count;document.getElementById("mob-bar").classList.toggle("visible",count>0);renderMenu();}
+function add(id){const i=MENU.find(x=>x.id===id);if(!i)return;cart[id]?cart[id].qty++:cart[id]={...i,qty:1};updateCart();}
+function chg(id,d){if(!cart[id])return;cart[id].qty+=d;if(cart[id].qty<=0)delete cart[id];updateCart();if(currentStep===3)renderReview();}
+function setF(t){fulfillment=t;document.getElementById("btn-pickup").classList.toggle("active",t==="pickup");document.getElementById("btn-delivery").classList.toggle("active",t==="delivery");}
+function pickSlot(s){slot=s;renderSlots();document.getElementById('s2p-next').disabled=false;}
+function updateFee(){fee=parseInt(document.getElementById("zone-sel").value)||0;document.getElementById("fee-note").textContent=fee?`KES ${fee} delivery fee`:"";document.getElementById('s2d-next').disabled=!fee;}
+function openModal(){document.getElementById("overlay").classList.add("open");goStep(1);}
 function closeOutside(e){if(e.target===document.getElementById("overlay"))document.getElementById("overlay").classList.remove("open");}
-function checkout(){
-  const items=Object.values(cart);const sub=items.reduce((s,i)=>s+i.price*i.qty,0);const total=sub+(fulfillment==="delivery"?fee:0);
-  const code=Math.floor(1000+Math.random()*9000);
-  sessionStorage.setItem("lastOrder",JSON.stringify({vendor:"Upesi",items,sub,deliveryFee:fee,total,fulfillment,slot,handoverCode:code,status:"Confirmed",placedAt:new Date().toISOString()}));
-  alert(`✅ Order placed!\nTotal: KES ${total}\n${fulfillment==="pickup"?"Pickup slot: "+slot:"Delivery on the way"}\n${fulfillment==="delivery"?"Handover code: "+code:""}`);
-  cart={};slot=null;fee=0;document.getElementById("zone-sel").value="";document.getElementById("overlay").classList.remove("open");renderCart();
-}
 document.getElementById("cats").addEventListener("click",e=>{const c=e.target.closest(".cat");if(!c)return;activeCat=c.dataset.cat;document.querySelectorAll(".cat").forEach(x=>x.classList.remove("active"));c.classList.add("active");renderMenu();});
-renderMenu();renderSlots();renderCart();
+renderMenu();updateCart();
+function checkout(){const items=Object.values(cart);const sub=items.reduce((s,i)=>s+i.price*i.qty,0);const total=sub+(fulfillment==="delivery"?fee:0);const code=Math.floor(1000+Math.random()*9000);sessionStorage.setItem("lastOrder",JSON.stringify({vendor:"Upesi",items,sub,deliveryFee:fee,total,fulfillment,slot,handoverCode:code,status:"Confirmed",placedAt:new Date().toISOString()}));alert("Order placed! Total: KES "+total+" | Code: "+code);cart={};slot=null;fee=0;document.getElementById("zone-sel").value="";document.getElementById("overlay").classList.remove("open");updateCart();}
 </script>
 </body>
 </html>

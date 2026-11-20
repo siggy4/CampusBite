@@ -6,36 +6,82 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="HOME.css">
-<link rel="stylesheet" href="orders.css">
 <title>Orders | CampusBite</title>
+<style>
+main{padding:40px 48px 170px}
+@media(max-width:600px){main{padding:28px 20px 170px}}
+
+.page-title{margin:0 0 4px;font-size:clamp(28px,4vw,40px);font-weight:800;color:var(--navy)}
+.page-sub{margin:0 0 36px;font-size:15px;color:var(--mut)}
+
+.orders-grid{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start}
+@media(max-width:860px){.orders-grid{grid-template-columns:1fr}}
+
+.col-title{font-size:18px;font-weight:800;color:var(--navy);margin:0 0 16px}
+
+/* in-progress card */
+.progress-card{background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:20px;margin-bottom:14px}
+.pc-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.pc-name{font-size:15px;font-weight:800;color:var(--navy)}
+.pc-status{padding:4px 12px;border-radius:12px;font-size:12px;font-weight:700}
+.pc-status.confirmed{background:var(--tint);color:#0A5A35}
+.pc-status.preparing{background:#FFF3CD;color:#856404}
+.pc-status.on-the-way{background:#E8F4FD;color:#1A5276}
+.progress-bar{display:flex;align-items:center;gap:0;margin-bottom:14px}
+.pb-step{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.pb-step.done{background:var(--g)}
+.pb-step.active{background:var(--navy)}
+.pc-meta{font-size:13px;color:var(--mut)}
+.pc-meta strong{color:var(--ink)}
+
+/* empty state */
+.empty-card{background:#fff;border:1.5px dashed var(--line);border-radius:20px;padding:28px 20px;text-align:center;color:var(--mut);font-size:14px;margin-bottom:14px}
+
+/* order again */
+.reorder-card{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:14px 18px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.reorder-card:hover{border-color:var(--navy)}
+.rc-info{font-size:14px;font-weight:600;color:var(--ink)}
+.rc-btn{padding:8px 18px;border:0;border-radius:16px;background:none;color:var(--g);font:inherit;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap}
+.rc-btn:hover{background:var(--tint)}
+
+/* past orders */
+.past-card{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer}
+.past-card:hover{border-color:var(--navy)}
+.past-left .past-name{font-size:15px;font-weight:800;color:var(--navy);margin:0 0 3px}
+.past-left .past-desc{font-size:13px;color:var(--mut);margin:0}
+.past-right{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.past-status{padding:4px 12px;border-radius:12px;font-size:12px;font-weight:700}
+.past-status.delivered{background:var(--tint);color:#0A5A35}
+.past-status.collected{background:var(--tint);color:#0A5A35}
+.past-status.refunded{background:#FFF3CD;color:#856404}
+.past-status.cancelled{background:#FDECEA;color:#C0392B}
+.past-amount{font-size:15px;font-weight:800;color:var(--navy)}
+</style>
 </head>
 <body>
 <div class="app">
 <main>
-  <div class="page-hero">
-    <h1> My Orders📋 </h1>
-    <p>Track your pickups and deliveries</p>
-  </div>
+  <h1 class="page-title">Orders</h1>
+  <p class="page-sub">Your current and past orders.</p>
 
-  <div class="active-order" id="active-order" style="display:none">
-    <div class="ao-head">
-      <h3 id="ao-vendor">Order from Pate</h3>
-      <span class="ao-live">Live</span>
+  <div class="orders-grid">
+
+    <!-- LEFT: in progress + order again -->
+    <div>
+      <p class="col-title">In progress</p>
+      <div id="progress-col"></div>
+
+      <p class="col-title" style="margin-top:8px">Order again</p>
+      <div id="reorder-col"></div>
     </div>
-    <div class="progress-steps" id="progress-steps"></div>
-    <div class="ao-code" id="ao-code-wrap" style="display:none">
-      <span>Handover code</span>
-      <strong id="ao-code">—</strong>
+
+    <!-- RIGHT: past orders -->
+    <div>
+      <p class="col-title">Past orders</p>
+      <div id="past-col"></div>
     </div>
-  </div>
 
-  <div class="tabs">
-    <button class="tab active" onclick="switchTab('all',this)">All</button>
-    <button class="tab" onclick="switchTab('pickup',this)">🏃 Pickup</button>
-    <button class="tab" onclick="switchTab('delivery',this)">🛵 Delivery</button>
   </div>
-
-  <div class="section" id="orders-list"></div>
 </main>
 
 <nav class="dock" aria-label="Main">
@@ -48,69 +94,62 @@
 </div>
 
 <script>
-const SAMPLE_ORDERS = [
-  {id:'ORD-001',vendor:'Spring Olive',items:'Beef Burger × 1, Passion Lemonade × 1',total:660,status:'Delivered',fulfillment:'delivery',date:'Today, 12:35',zone:'Phase 1 Gazebo'},
-  {id:'ORD-002',vendor:'Pate',items:'Grilled Chicken Sandwich × 1, Mandazi × 1',total:400,status:'Picked up',fulfillment:'pickup',date:'Yesterday, 13:10',slot:'13:10'},
-  {id:'ORD-003',vendor:'Upesi',items:'Lentil Dhal Bowl × 2',total:560,status:'Cancelled',fulfillment:'pickup',date:'Oct 16, 12:00'},
-  {id:'ORD-004',vendor:'Kilimanjaro',items:'Nyama Choma × 1, Tusker × 2',total:950,status:'Delivered',fulfillment:'delivery',date:'Oct 15, 13:30',zone:'STC Courtyard'},
-  {id:'ORD-005',vendor:'Strathmore Cafeteria',items:'Ugali & Beef Stew × 2, Soda × 2',total:720,status:'Picked up',fulfillment:'pickup',date:'Oct 14, 12:50'},
+const PAST_ORDERS = [
+  {id:'#1041',vendor:'Upesi',desc:'Veggie bowl · Monday',total:380,status:'Collected',link:'vendor-upesi.html'},
+  {id:'#1037',vendor:'Pate',desc:'Pate platter · Delivered to Hostel B · Friday',total:350,status:'Delivered',link:'vendor-pate.html'},
+  {id:'#1032',vendor:'Kilimanjaro',desc:'Coffee and mandazi · Wednesday',total:210,status:'Collected',link:'vendor-kilimanjaro.html'},
+  {id:'#1029',vendor:'Pate',desc:'Chicken pie · Last week',total:350,status:'Refunded',link:'vendor-pate.html'},
+  {id:'#1024',vendor:'Strathmore Cafeteria',desc:'Chapati and stew · Last week',total:280,status:'Collected',link:'vendor-cafeteria.html'},
+  {id:'#1018',vendor:'Spring Olive',desc:'Beef burger · Delivered to Hostel B · Last week',total:380,status:'Delivered',link:'vendor-springolive.html'},
 ];
-let activeTab = 'all';
 
-function renderOrders(){
-  const last = JSON.parse(sessionStorage.getItem('lastOrder')||'null');
-  let orders = last
-    ? [{id:'ORD-NEW',vendor:last.vendor,items:last.items.map(i=>`${i.name} × ${i.qty}`).join(', '),total:last.total,status:last.status,fulfillment:last.fulfillment,date:'Just now',slot:last.slot,zone:'',handoverCode:last.handoverCode}, ...SAMPLE_ORDERS]
-    : SAMPLE_ORDERS;
-  if(activeTab !== 'all') orders = orders.filter(o=>o.fulfillment===activeTab);
+const REORDERS = [
+  {label:'Upesi · Veggie bowl · KES 380',link:'vendor-upesi.html'},
+  {label:'Pate · Pate platter · KES 350',link:'vendor-pate.html'},
+  {label:'Kilimanjaro · Coffee and mandazi · KES 210',link:'vendor-kilimanjaro.html'},
+];
 
-  const live = orders.find(o=>['Confirmed','Preparing','On the way'].includes(o.status));
-  const ao = document.getElementById('active-order');
-  if(live){
-    ao.style.display='';
-    document.getElementById('ao-vendor').textContent = `Order from ${live.vendor}`;
-    const steps = live.fulfillment==='delivery'
-      ? [{icon:'✅',label:'Confirmed'},{icon:'👨‍🍳',label:'Cooking'},{icon:'🛵',label:'On way'},{icon:'📦',label:'Delivered'}]
-      : [{icon:'✅',label:'Confirmed'},{icon:'👨‍🍳',label:'Cooking'},{icon:'🍽️',label:'Ready'},{icon:'🏃',label:'Picked up'}];
-    const idx = live.status==='Confirmed'?0:live.status==='Preparing'?1:2;
-    let html='';
-    steps.forEach((s,i)=>{
-      const cls = i<idx?'done':i===idx?'current':'';
-      html+=`<div class="step ${cls}"><div class="step-dot">${s.icon}</div><div class="step-label">${s.label}</div></div>`;
-      if(i<steps.length-1) html+=`<div class="step-line ${i<idx?'done':''}"></div>`;
-    });
-    document.getElementById('progress-steps').innerHTML=html;
-    if(live.handoverCode && live.fulfillment==='delivery'){
-      document.getElementById('ao-code-wrap').style.display='';
-      document.getElementById('ao-code').textContent=live.handoverCode;
-    }
-  } else { ao.style.display='none'; }
+const live = JSON.parse(sessionStorage.getItem('lastOrder')||'null');
 
-  const list = document.getElementById('orders-list');
-  if(!orders.length){
-    list.innerHTML=`<div class="empty-state"><div class="es-icon">📋</div><h3>No orders yet</h3><p>Browse our vendors and place your first order</p><a href="vendors.html">Browse vendors</a></div>`;
-    return;
-  }
-  const fIcon = {pickup:'🏃',delivery:'🛵'};
-  list.innerHTML = orders.map(o=>`
-    <div class="order-card">
-      <div class="oc-head"><span class="oc-vendor">${o.vendor}</span><span class="oc-date">${o.date}</span></div>
-      <div class="oc-fulfil">${fIcon[o.fulfillment]} ${o.fulfillment==='pickup'?'Pickup':'Delivery'}${o.slot?' · Slot '+o.slot:''}${o.zone?' · '+o.zone:''}</div>
-      <div class="oc-items">${o.items}</div>
-      <div class="oc-foot">
-        <span class="oc-total">KES ${o.total.toLocaleString()}</span>
-        <span class="status ${o.status.toLowerCase().replace(' ','-')}">${o.status}</span>
+// in-progress
+const progressCol = document.getElementById('progress-col');
+if(live && ['Confirmed','Preparing','On the way'].includes(live.status)){
+  const steps = ['Confirmed','Preparing','Ready','Collected'];
+  const idx = steps.indexOf(live.status);
+  const bars = steps.map((_,i)=>`<div class="pb-step ${i<idx?'done':i===idx?'active':''}"></div>`).join('');
+  const orderNum = '#' + Math.floor(1040+Math.random()*10);
+  progressCol.innerHTML=`
+    <div class="progress-card">
+      <div class="pc-head">
+        <span class="pc-name">Order ${orderNum} · ${live.vendor}</span>
+        <span class="pc-status ${live.status.toLowerCase().replace(' ','-')}">${live.status}</span>
       </div>
-    </div>`).join('');
+      <div class="progress-bar">${bars}</div>
+      <p class="pc-meta">${live.fulfillment==='pickup'?'Pickup '+live.slot:'Delivery on the way'} · Code <strong>${live.handoverCode||'—'}</strong> · KES ${live.total?.toLocaleString()}</p>
+    </div>`;
+} else {
+  progressCol.innerHTML=`<div class="empty-card">No active orders right now.</div>`;
 }
 
-function switchTab(tab,el){
-  activeTab=tab;
-  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
-  el.classList.add('active');
-  renderOrders();
-}
-renderOrders();
+// order again
+document.getElementById('reorder-col').innerHTML = REORDERS.map(r=>`
+  <div class="reorder-card">
+    <span class="rc-info">${r.label}</span>
+    <button class="rc-btn" onclick="location.href='${r.link}'">Order again</button>
+  </div>`).join('');
+
+// past orders
+document.getElementById('past-col').innerHTML = PAST_ORDERS.map(o=>`
+  <div class="past-card" onclick="location.href='${o.link}'">
+    <div class="past-left">
+      <p class="past-name">Order ${o.id} · ${o.vendor}</p>
+      <p class="past-desc">${o.desc}</p>
+    </div>
+    <div class="past-right">
+      <span class="past-status ${o.status.toLowerCase()}">${o.status}</span>
+      <span class="past-amount">KES ${o.total}</span>
+    </div>
+  </div>`).join('');
 </script>
 </body>
 </html>
