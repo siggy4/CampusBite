@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="HOME.css">
+<link rel="stylesheet" href="account-settings.css">
+<title>Account | CampusBite</title>
+</head>
+<body>
+<div class="app">
+<main>
+  <div class="profile-hero">
+    <a class="back-btn" href="javascript:history.back()">←</a>
+    <div class="avatar">👤</div>
+    <h1 class="ph-name" id="ph-name">Student</h1>
+    <p class="ph-id" id="ph-id">student@strathmore.edu</p>
+    <span class="ph-role">Customer</span>
+  </div>
+
+  <div class="section">
+    <div class="sg-label">Account</div>
+    <div class="settings-list">
+      <div class="setting-row">
+        <div class="sr-icon blue">👤</div>
+        <div class="sr-text"><div class="sr-title">Personal Info</div><div class="sr-sub">Name, email, student ID</div></div>
+        <span class="sr-arrow">›</span>
+      </div>
+      <div class="setting-row" onclick="location.href='wallet.html'">
+        <div class="sr-icon green">💳</div>
+        <div class="sr-text"><div class="sr-title">Wallet & Payments</div><div class="sr-sub" id="wallet-sub">Balance: KES —</div></div>
+        <span class="sr-arrow">›</span>
+      </div>
+      <div class="setting-row" onclick="location.href='orders.html'">
+        <div class="sr-icon orange">📋</div>
+        <div class="sr-text"><div class="sr-title">Order History</div><div class="sr-sub">View past pickups & deliveries</div></div>
+        <span class="sr-arrow">›</span>
+      </div>
+    </div>
+
+    <div class="sg-label">Preferences</div>
+    <div class="settings-list">
+      <div class="setting-row">
+        <div class="sr-icon purple">🔔</div>
+        <div class="sr-text"><div class="sr-title">Notifications</div><div class="sr-sub">Order updates & promotions</div></div>
+        <span class="sr-arrow">›</span>
+      </div>
+      <div class="setting-row">
+        <div class="sr-icon green">🌿</div>
+        <div class="sr-text"><div class="sr-title">Dietary Preferences</div><div class="sr-sub">Vegan, vegetarian, lactose-free</div></div>
+        <span class="sr-arrow">›</span>
+      </div>
+    </div>
+
+    <div class="sg-label">Support</div>
+    <div class="settings-list">
+      <div class="setting-row">
+        <div class="sr-icon blue">❓</div>
+        <div class="sr-text"><div class="sr-title">Help & FAQ</div><div class="sr-sub">How CampusBite works</div></div>
+        <span class="sr-arrow">›</span>
+      </div>
+      <div class="setting-row">
+        <div class="sr-icon orange">📞</div>
+        <div class="sr-text"><div class="sr-title">Contact Support</div><div class="sr-sub">Report an issue or dispute</div></div>
+        <span class="sr-arrow">›</span>
+      </div>
+    </div>
+  </div>
+
+  <button class="logout-btn" onclick="logout()">🚪 Log Out</button>
+</main>
+</div>
+
+<script>
+const name = sessionStorage.getItem('campusbiteName')||'Student';
+const identity = sessionStorage.getItem('campusbiteIdentity')||'student@strathmore.edu';
+const balance = parseInt(sessionStorage.getItem('cbWallet')||'1500');
+document.getElementById('ph-name').textContent = name;
+document.getElementById('ph-id').textContent = identity;
+document.getElementById('wallet-sub').textContent = `Balance: KES ${balance.toLocaleString()}`;
+function logout(){
+  if(confirm('Log out of CampusBite?')){sessionStorage.clear();window.location.href='LOGIN.HTML';}
+}
+</script>
+</body>
+</html>
