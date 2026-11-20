@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="HOME.css">
+<link rel="stylesheet" href="vendors.css">
+<title>Vendors | CampusBite</title>
+</head>
+<body>
+<div class="app">
+<main>
+  <div class="slideshow" id="slideshow">
+    <div class="slide-dots" id="slide-dots"></div>
+  </div>
+
+  <div class="section" id="vendor-list"></div>
+</main>
+
+<nav class="dock" aria-label="Main">
+  <a href="HOME.html" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></a>
+  <a href="orders.html" aria-label="Orders" title="Orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></a>
+  <a href="vendors.html" aria-current="page" aria-label="Vendors" title="Vendors"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16l1 5a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0z"/><path d="M5 12v8h14v-8"/><path d="M10 20v-5h4v5"/></svg></a>
+  <a href="wallet.html" aria-label="Wallet" title="Wallet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M3 7l12-3v3"/><circle cx="16.5" cy="13.5" r="1"/></svg></a>
+</nav>
+<a class="profile" href="account-settings.html" aria-label="Account" title="Account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></a>
+</div>
+
+<script>
+const VENDORS = [
+  {emoji:'🍛',name:'Strathmore Cafeteria',desc:'Local delicacies & international dishes',items:['Ugali & Stew','Pilau','Pasta','Fried Rice'],tag:'Open now',tagClass:'',bg:'#DCE4F5',link:'vendor-cafeteria.html',slideColor:'#1A3A6E',slideTag:'Daily specials'},
+  {emoji:'🥪',name:'Pate',desc:'Grilled sandwiches, hot snacks & pastries',items:['Chicken Sandwich','Samosa','Mandazi','Toastie'],tag:'Open now',tagClass:'',bg:'#FBE3B8',link:'vendor-pate.html',slideColor:'#5A3A00',slideTag:'Quick bites'},
+  {emoji:'🌿',name:'Upesi',desc:'100% vegetarian, vegan & dietary options',items:['Falafel Wrap','Dhal Bowl','Avo Toast','Oat Latte'],tag:'Vegan-friendly',tagClass:'vegan',bg:'#E3F4E5',link:'vendor-upesi.html',slideColor:'#0A4A2A',slideTag:'Vegan · Vegetarian'},
+  {emoji:'🍖',name:'Kilimanjaro',desc:'Nyama choma, grills & Kenyan classics',items:['Nyama Choma','Tilapia','Mukimo','Tusker'],tag:'Filling up',tagClass:'busy',bg:'#CFE6F5',link:'vendor-kilimanjaro.html',slideColor:'#1A3A5C',slideTag:'Grills & classics'},
+  {emoji:'🍕',name:'Spring Olive',desc:'Pizza, burgers, fresh juices & smoothies',items:['Margherita','Beef Burger','Mango Smoothie','Caesar Salad'],tag:'Open now',tagClass:'',bg:'#E4EFD8',link:'vendor-springolive.html',slideColor:'#2D5A1B',slideTag:'Continental'},
+];
+
+const ss = document.getElementById('slideshow');
+const dotsEl = document.getElementById('slide-dots');
+VENDORS.forEach((v,i)=>{
+  const slide = document.createElement('div');
+  slide.className = 'slide'+(i===0?' active':'');
+  slide.style.background = `linear-gradient(135deg,${v.slideColor},${v.slideColor}bb)`;
+  slide.innerHTML = `
+    <div class="slide-bg">${v.emoji}</div>
+    <div class="slide-gradient"></div>
+    <div class="slide-content">
+      <span class="slide-tag">${v.slideTag}</span>
+      <h2 class="slide-name">${v.name}</h2>
+      <p class="slide-desc">${v.desc}</p>
+      <a class="slide-cta" href="${v.link}">View menu →</a>
+    </div>`;
+  ss.insertBefore(slide, dotsEl);
+  const dot = document.createElement('div');
+  dot.className = 'dot'+(i===0?' active':'');
+  dotsEl.appendChild(dot);
+});
+
+let current = 0;
+const slides = ss.querySelectorAll('.slide');
+const dots = dotsEl.querySelectorAll('.dot');
+function goTo(n){
+  slides[current].classList.remove('active'); dots[current].classList.remove('active');
+  current = (n+slides.length)%slides.length;
+  slides[current].classList.add('active'); dots[current].classList.add('active');
+}
+let timer = setInterval(()=>goTo(current+1),3200);
+dotsEl.addEventListener('click',e=>{
+  const dot=e.target.closest('.dot'); if(!dot)return;
+  clearInterval(timer); goTo([...dots].indexOf(dot));
+  timer=setInterval(()=>goTo(current+1),3200);
+});
+
+document.getElementById('vendor-list').innerHTML = VENDORS.map(v=>`
+  <a class="v-card" href="${v.link}">
+    <div class="v-emoji" style="background:${v.bg}">${v.emoji}</div>
+    <div class="v-info">
+      <h3>${v.name}</h3>
+      <p>${v.desc}</p>
+      <div class="v-tags"><span class="vtag ${v.tagClass}">${v.tag}</span></div>
+    </div>
+    <span class="v-arrow">›</span>
+  </a>`).join('');
+</script>
+</body>
+</html>
