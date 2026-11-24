@@ -48,25 +48,41 @@ def test_get_vendor_menu(client):
 
 def test_register_and_login_user(client):
     """POST /api/v1/auth/register creates user in SQLite and POST /login returns token."""
-    new_email = "new.student@strathmore.edu"
-    reg_res = client.post(
-        "/api/v1/auth/register",
-        data=json.dumps({"email": new_email, "password": "securepassword123", "full_name": "New Student"}),
-        content_type="application/json",
-    )
-    assert reg_res.status_code == 201
-    reg_data = reg_res.get_json()
-    assert reg_data["email"] == new_email
+    from backend.database import get_db
 
-    login_res = client.post(
-        "/api/v1/auth/login",
-        data=json.dumps({"email": new_email, "password": "securepassword123"}),
-        content_type="application/json",
-    )
-    assert login_res.status_code == 200
-    login_data = login_res.get_json()
-    assert "access_token" in login_data
-    assert login_data["email"] == new_email
+    new_email = "new.student@strathmore.edu"
+
+    def _cleanup_test_user():
+        with get_db() as db:
+            row = db.execute(
+                "SELECT user_id FROM User WHERE LOWER(email) = ?", (new_email,)
+            ).fetchone()
+            if row:
+                db.execute("DELETE FROM Wallet WHERE user_id = ?", (row["user_id"],))
+                db.execute("DELETE FROM User WHERE user_id = ?", (row["user_id"],))
+
+    _cleanup_test_user()
+    try:
+        reg_res = client.post(
+            "/api/v1/auth/register",
+            data=json.dumps({"email": new_email, "password": "securepassword123", "full_name": "New Student"}),
+            content_type="application/json",
+        )
+        assert reg_res.status_code == 201
+        reg_data = reg_res.get_json()
+        assert reg_data["email"] == new_email
+
+        login_res = client.post(
+            "/api/v1/auth/login",
+            data=json.dumps({"email": new_email, "password": "securepassword123"}),
+            content_type="application/json",
+        )
+        assert login_res.status_code == 200
+        login_data = login_res.get_json()
+        assert "access_token" in login_data
+        assert login_data["email"] == new_email
+    finally:
+        _cleanup_test_user()
 
 
 def test_slots_list_and_allocate(client):
