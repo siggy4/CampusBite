@@ -11,17 +11,10 @@ Stack constraints enforced:
 from flask import Flask
 from backend.config import Config
 
-# ---------------------------------------------------------------------------
-# Blueprint imports — uncomment each as the route module is implemented
-# ---------------------------------------------------------------------------
-# from backend.routes.auth     import auth_bp
-# from backend.routes.vendors  import vendors_bp
-# from backend.routes.menu     import menu_bp
-# from backend.routes.orders   import orders_bp
-# from backend.routes.delivery import delivery_bp
-# from backend.routes.wallet   import wallet_bp
-# from backend.routes.zones    import zones_bp
-# from backend.routes.slots    import slots_bp
+from backend.routes.auth_stub import auth_bp
+from backend.routes.orders import orders_bp
+from backend.routes.wallet import wallet_bp
+from backend.routes.zones import zones_bp
 
 
 def create_app(config_object: type = Config) -> Flask:
@@ -29,15 +22,11 @@ def create_app(config_object: type = Config) -> Flask:
     app = Flask(__name__)
     app.config.from_object(config_object)
 
-    # --- register blueprints (uncomment as routes are implemented) ----------
-    # app.register_blueprint(auth_bp,      url_prefix="/api/v1/auth")
-    # app.register_blueprint(vendors_bp,   url_prefix="/api/v1/vendors")
-    # app.register_blueprint(menu_bp,      url_prefix="/api/v1/menu")
-    # app.register_blueprint(orders_bp,    url_prefix="/api/v1/orders")
-    # app.register_blueprint(delivery_bp,  url_prefix="/api/v1/delivery")
-    # app.register_blueprint(wallet_bp,    url_prefix="/api/v1/wallet")
-    # app.register_blueprint(zones_bp,     url_prefix="/api/v1/zones")
-    # app.register_blueprint(slots_bp,     url_prefix="/api/v1/slots")
+    # --- Register blueprints ------------------------------------------------
+    app.register_blueprint(auth_bp,   url_prefix="/api/v1/auth")
+    app.register_blueprint(zones_bp,  url_prefix="/api/v1/zones")
+    app.register_blueprint(orders_bp, url_prefix="/api/v1/orders")
+    app.register_blueprint(wallet_bp, url_prefix="/api/v1/wallet")
 
     @app.get("/api/v1/health")
     def health():
