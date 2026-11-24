@@ -16,7 +16,7 @@ from flask import Blueprint, jsonify, request
 from backend.database import atomic_transaction, get_db
 from backend.models.delivery_model import create_delivery
 from backend.models.ledger_model import release_escrow
-from backend.routes.auth_stub import get_current_user_id
+from backend.routes.auth import get_current_user_id
 from backend.services.zone_validator import validate_drop_zone, ZoneValidationError
 
 orders_bp = Blueprint("orders", __name__)

@@ -16,7 +16,7 @@ from backend.models.ledger_model import (
     topup,
     verify_ledger_invariant,
 )
-from backend.routes.auth_stub import get_current_user_id
+from backend.routes.auth import get_current_user_id
 
 wallet_bp = Blueprint("wallet", __name__)
 

@@ -12,7 +12,7 @@ from pathlib import Path
 from flask import Flask, jsonify, send_file, redirect
 from backend.config import Config
 
-from backend.routes.auth_stub import auth_bp
+from backend.routes.auth import auth_bp
 from backend.routes.orders import orders_bp
 from backend.routes.wallet import wallet_bp
 from backend.routes.zones import zones_bp
