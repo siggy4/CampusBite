@@ -62,47 +62,63 @@
 </div>
 
 <script>
-let balance = parseInt(sessionStorage.getItem('cbWallet')||'1500');
-let ledger = JSON.parse(sessionStorage.getItem('cbLedger')||'[]');
-if(!ledger.length){
-  ledger=[
-    {type:'TOPUP',amount:2000,desc:'Initial top-up',date:'2026-10-14T09:00:00Z',credit:true},
-    {type:'DEBIT',amount:660,desc:'Order · Spring Olive',date:'2026-10-14T12:35:00Z',credit:false},
-    {type:'TOPUP',amount:500,desc:'Top-up (M-Pesa sim)',date:'2026-10-15T08:20:00Z',credit:true},
-    {type:'DEBIT',amount:400,desc:'Order · Pate',date:'2026-10-15T13:10:00Z',credit:false},
-    {type:'REFUND',amount:400,desc:'Refund · order cancelled',date:'2026-10-15T13:15:00Z',credit:true},
-    {type:'DEBIT',amount:950,desc:'Order · Kilimanjaro',date:'2026-10-16T13:30:00Z',credit:false},
-  ];
-  sessionStorage.setItem('cbLedger',JSON.stringify(ledger));
+const user = JSON.parse(sessionStorage.getItem('campusbiteUser') || 'null');
+const headers = (extra = {}) => ({ ...extra, ...(user?.user_id ? { 'X-User-Id': String(user.user_id) } : {}) });
+
+async function loadWallet() {
+  try {
+    const [balRes, histRes] = await Promise.all([
+      fetch('/api/v1/wallet/balance', { credentials: 'same-origin', headers: headers() }),
+      fetch('/api/v1/wallet/history', { credentials: 'same-origin', headers: headers() }),
+    ]);
+    if (!balRes.ok || !histRes.ok) return;
+    const balData = await balRes.json();
+    const histData = await histRes.json();
+    const balance = balData.cached_balance || 0;
+    const entries = histData.entries || [];
+
+    document.getElementById('balance-display').textContent = `KES ${balance.toLocaleString()}`;
+    const spent = entries.filter(e => e.amount < 0).reduce((s, e) => s + Math.abs(e.amount), 0);
+    document.getElementById('stat-spent').textContent = `KES ${spent.toLocaleString()}`;
+    document.getElementById('stat-orders').textContent = entries.filter(e => e.entry_type === 'DEBIT_ESCROW').length;
+    document.getElementById('stat-topups').textContent = entries.filter(e => e.entry_type === 'TOPUP').length;
+
+    const icons = { TOPUP: '💳', DEBIT_ESCROW: '🛒', CREDIT_RELEASE: '💰', REFUND: '↩️' };
+    const cls = { TOPUP: 'credit', DEBIT_ESCROW: 'debit', CREDIT_RELEASE: 'credit', REFUND: 'refund' };
+    document.getElementById('ledger-list').innerHTML = entries.length ? entries.map(e => `
+      <div class="ledger-item">
+        <div class="li-icon ${cls[e.entry_type] || 'credit'}">${icons[e.entry_type] || '📋'}</div>
+        <div class="li-desc">
+          <div class="li-title">${e.description || e.entry_type}</div>
+          <div class="li-date">${new Date(e.created_at).toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short' })}</div>
+        </div>
+        <span class="li-amount ${e.amount >= 0 ? 'credit' : 'debit'}">${e.amount >= 0 ? '+' : '−'}KES ${Math.abs(e.amount).toLocaleString()}</span>
+      </div>`).join('') : '<div style="padding:16px;color:#4A5A51;font-size:14px">No ledger entries yet.</div>';
+  } catch (_) {}
 }
-function render(){
-  document.getElementById('balance-display').textContent=`KES ${balance.toLocaleString()}`;
-  const spent=ledger.filter(e=>!e.credit).reduce((s,e)=>s+e.amount,0);
-  document.getElementById('stat-spent').textContent=`KES ${spent.toLocaleString()}`;
-  document.getElementById('stat-orders').textContent=ledger.filter(e=>e.type==='DEBIT').length;
-  document.getElementById('stat-topups').textContent=ledger.filter(e=>e.type==='TOPUP').length;
-  const icons={TOPUP:'💳',DEBIT:'🛒',REFUND:'↩️'};
-  const cls={TOPUP:'credit',DEBIT:'debit',REFUND:'refund'};
-  document.getElementById('ledger-list').innerHTML=[...ledger].reverse().map(e=>`
-    <div class="ledger-item">
-      <div class="li-icon ${cls[e.type]}">${icons[e.type]||'📋'}</div>
-      <div class="li-desc"><div class="li-title">${e.desc}</div><div class="li-date">${new Date(e.date).toLocaleString('en-KE',{dateStyle:'medium',timeStyle:'short'})}</div></div>
-      <span class="li-amount ${cls[e.type]}">${e.credit?'+':'−'}KES ${e.amount.toLocaleString()}</span>
-    </div>`).join('');
-}
+
 function openTopup(){document.getElementById('overlay').classList.add('open')}
 function closeTopup(){document.getElementById('overlay').classList.remove('open');document.getElementById('topup-input').value='';document.querySelectorAll('.amt-btn').forEach(b=>b.classList.remove('active'))}
 function closeOutside(e){if(e.target===document.getElementById('overlay'))closeTopup()}
 function setAmt(n,btn){document.getElementById('topup-input').value=n;document.querySelectorAll('.amt-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active')}
-function confirmTopup(){
-  const amt=parseInt(document.getElementById('topup-input').value);
+async function confirmTopup(){
+  const amt=parseInt(document.getElementById('topup-input').value, 10);
   if(!amt||amt<50){alert('Minimum top-up is KES 50');return;}
-  balance+=amt;
-  ledger.push({type:'TOPUP',amount:amt,desc:'Wallet top-up (simulated)',date:new Date().toISOString(),credit:true});
-  sessionStorage.setItem('cbWallet',balance);sessionStorage.setItem('cbLedger',JSON.stringify(ledger));
-  render();closeTopup();
+  const res = await fetch('/api/v1/wallet/topup', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: headers({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ amount: amt }),
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    alert(err.error || 'Top-up failed');
+    return;
+  }
+  await loadWallet();
+  closeTopup();
 }
-render();
+loadWallet();
 </script>
 </body>
 </html>

@@ -147,7 +147,7 @@ main{padding:0 0 100px}
           </div>
           <div class="profile-row">
             <span class="pr-icon">🏷️</span>
-            <div><div class="pr-label">Role</div><div class="pr-value">Customer</div></div>
+            <div><div class="pr-label">Role</div><div class="pr-value" id="prof-role">Customer</div></div>
           </div>
         </div>
       </div>
@@ -233,15 +233,21 @@ const SAMPLE_ORDERS = [
 ];
 
 // ── INIT ──
-function init(){
-  const identity = sessionStorage.getItem('campusbiteIdentity') || 'student@strathmore.edu';
-  const name     = sessionStorage.getItem('campusbiteName')     || 'Student';
-
-  document.getElementById('greeting').textContent   = `Hi ${name}!`;
-  document.getElementById('user-id').textContent    = identity;
-  document.getElementById('prof-name').textContent  = name;
-  document.getElementById('prof-id').textContent    = identity;
-
+async function init(){
+  const u = JSON.parse(sessionStorage.getItem('campusbiteUser') || 'null');
+  const headers = u?.user_id ? { 'X-User-Id': String(u.user_id) } : {};
+  try {
+    const res = await fetch('/api/v1/auth/me', { credentials: 'same-origin', headers });
+    if (res.ok) {
+      const me = await res.json();
+      document.getElementById('greeting').textContent = `Hi ${me.full_name.split(' ')[0]}!`;
+      document.getElementById('user-id').textContent = me.email;
+      document.getElementById('prof-name').textContent = me.full_name;
+      document.getElementById('prof-id').textContent = me.email;
+      document.getElementById('prof-role').textContent = me.role;
+      walletBalance = me.wallet_balance || 0;
+    }
+  } catch (_) {}
   renderWallet();
   renderOrders();
   renderLedger();

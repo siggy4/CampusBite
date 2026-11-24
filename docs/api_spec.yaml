@@ -635,4 +635,75 @@ paths:
       responses:
         "200":
           description: "Pickup confirmed."
+        "403":
+          description: "RBAC forbidden for non-rider roles."
         "404": { $ref: "#/components/responses/HTTP404NotFound" }
+
+  # --------------------------------------------------------------------------
+  # Map Zone Validation (Leaflet interactive map click)
+  # --------------------------------------------------------------------------
+  /zones/validate:
+    post:
+      summary: Validate selected map drop-off zone (422 for Silent Reading Zones)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [zone_id]
+              properties:
+                zone_id: { type: integer }
+      responses:
+        "200":
+          description: "Non-Reading Hub valid; delivery fee returned."
+        "422":
+          $ref: "#/components/responses/HTTP422ReadingZone"
+        "404":
+          $ref: "#/components/responses/HTTP404NotFound"
+
+  # --------------------------------------------------------------------------
+  # Vendor Kitchen & Admin Governance
+  # --------------------------------------------------------------------------
+  /vendors/{vendor_id}/orders:
+    get:
+      summary: List vendor kitchen orders (RBAC vendor_admin/admin)
+      parameters:
+        - name: vendor_id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200": { $ref: "#/components/responses/HTTP200OK" }
+
+  /vendors/{vendor_id}/menu/{item_id}:
+    patch:
+      summary: Update item stock availability or price (FR-006; RBAC vendor_admin/admin)
+      parameters:
+        - name: vendor_id
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: item_id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200": { $ref: "#/components/responses/HTTP200OK" }
+
+  /admin/overview:
+    get:
+      summary: System ledger reconciliation & zone governance overview (FR-025/FR-026; RBAC admin)
+      responses:
+        "200": { $ref: "#/components/responses/HTTP200OK" }
+
+  /admin/zones/{zone_id}:
+    patch:
+      summary: Update zone delivery fee or reading hub policy (FR-025; RBAC admin)
+      parameters:
+        - name: zone_id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200": { $ref: "#/components/responses/HTTP200OK" }

@@ -12,7 +12,9 @@ from pathlib import Path
 from flask import Flask, jsonify, send_file, redirect
 from backend.config import Config
 
+from backend.routes.admin import admin_bp
 from backend.routes.auth import auth_bp
+from backend.routes.delivery import delivery_bp
 from backend.routes.ledger import ledger_bp
 from backend.routes.orders import orders_bp
 from backend.routes.slots import slots_bp
@@ -29,13 +31,15 @@ def create_app(config_object: type = Config) -> Flask:
     app.config.from_object(config_object)
 
     # --- Register API blueprints at /api/v1/ ---------------------------------
-    app.register_blueprint(auth_bp,    url_prefix="/api/v1/auth")
-    app.register_blueprint(zones_bp,   url_prefix="/api/v1/zones")
-    app.register_blueprint(orders_bp,  url_prefix="/api/v1/orders")
-    app.register_blueprint(wallet_bp,  url_prefix="/api/v1/wallet")
-    app.register_blueprint(vendors_bp, url_prefix="/api/v1/vendors")
-    app.register_blueprint(slots_bp,   url_prefix="/api/v1/slots")
-    app.register_blueprint(ledger_bp,  url_prefix="/api/v1/ledger")
+    app.register_blueprint(auth_bp,     url_prefix="/api/v1/auth")
+    app.register_blueprint(zones_bp,    url_prefix="/api/v1/zones")
+    app.register_blueprint(orders_bp,   url_prefix="/api/v1/orders")
+    app.register_blueprint(wallet_bp,   url_prefix="/api/v1/wallet")
+    app.register_blueprint(vendors_bp,  url_prefix="/api/v1/vendors")
+    app.register_blueprint(slots_bp,    url_prefix="/api/v1/slots")
+    app.register_blueprint(ledger_bp,   url_prefix="/api/v1/ledger")
+    app.register_blueprint(delivery_bp, url_prefix="/api/v1/delivery")
+    app.register_blueprint(admin_bp,    url_prefix="/api/v1/admin")
 
     # --- Friendly Root & Status Endpoints -----------------------------------
     @app.get("/")

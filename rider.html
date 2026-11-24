@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="HOME.css">
+<title>Rider Dispatch | CampusBite</title>
+<style>
+main{padding:28px 36px 90px}
+@media(max-width:600px){main{padding:22px 16px 90px}}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:24px}
+.role-pill{padding:6px 14px;border-radius:16px;background:#E8F4FD;color:#1A5276;font-size:12px;font-weight:800}
+.logout-btn{padding:8px 18px;border:1.5px solid var(--navy);border-radius:20px;background:#fff;color:var(--navy);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.d-card{background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:18px;margin-bottom:14px}
+.d-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.badge-s{padding:4px 12px;border-radius:12px;font-size:12px;font-weight:700;background:#FFF3CD;color:#856404}
+.badge-s.delivered{background:var(--tint);color:#0A5A35}
+.pin-row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.pin-input{width:150px;height:44px;padding:0 14px;border:1.5px solid var(--navy);border-radius:14px;font:inherit;font-size:16px;font-weight:800;letter-spacing:4px;text-align:center}
+.btn-p{height:44px;padding:0 20px;border:0;border-radius:22px;background:var(--g);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.btn-p.sec{background:var(--navy)}
+.msg{margin-top:10px;padding:10px 14px;border-radius:12px;font-size:13px;font-weight:700;display:none}
+.msg.err{background:#FDECEA;color:#9E1F14;border:1.5px solid #E5A099;display:block}
+.msg.ok{background:var(--tint);color:#0A5A35;border:1.5px solid #9ECAB3;display:block}
+.alert{padding:14px 18px;border-radius:14px;background:#FDECEA;border:1.5px solid #E5A099;color:#9E1F14;font-weight:700;margin-bottom:20px;display:none}
+</style>
+</head>
+<body>
+<div class="app">
+<main>
+  <div class="alert" id="rbac-alert" role="alert"></div>
+  <div class="topbar">
+    <div>
+      <span class="role-pill">🛵 COURIER DISPATCH &amp; PIN PORTAL (FR-020 – FR-023)</span>
+      <h1 style="margin-top:8px">Active Deliveries</h1>
+      <p class="greet-sub" id="rider-info">Loading rider profile…</p>
+    </div>
+    <button class="logout-btn" onclick="logout()">Log out</button>
+  </div>
+
+  <div id="deliveries-list">Loading assigned deliveries…</div>
+</main>
+</div>
+
+<script>
+const user = JSON.parse(sessionStorage.getItem('campusbiteUser') || 'null');
+const headers = () => user?.user_id ? { 'X-User-Id': String(user.user_id) } : {};
+
+async function init() {
+  const meRes = await fetch('/api/v1/auth/me', { credentials: 'same-origin', headers: headers() });
+  const me = await meRes.json();
+  if (!['rider', 'admin'].includes(me.role)) {
+    const al = document.getElementById('rbac-alert');
+    al.style.display = 'block';
+    al.innerHTML = `HTTP 403 RBAC Notice: Logged in as '${me.role}'. <a href="LOGIN.HTML" style="text-decoration:underline">Switch to a Rider account</a>.`;
+    return;
+  }
+  document.getElementById('rider-info').textContent = `${me.full_name} (${me.email}) · Non-Reading Hub Drop-offs Only`;
+  await loadDeliveries();
+  setInterval(loadDeliveries, 4000);
+}
+
+async function loadDeliveries() {
+  const res = await fetch('/api/v1/delivery/assigned', { credentials: 'same-origin', headers: headers() });
+  const list = document.getElementById('deliveries-list');
+  if (!res.ok) {
+    list.innerHTML = `<div class="d-card">Access error (HTTP ${res.status}).</div>`;
+    return;
+  }
+  const items = await res.json();
+  if (!items.length) {
+    list.innerHTML = `<div class="d-card">No active deliveries assigned right now.</div>`;
+    return;
+  }
+  list.innerHTML = items.map(d => `
+    <div class="d-card">
+      <div class="d-head">
+        <strong>Order #${d.order_id} · From ${d.vendor_name}</strong>
+        <span class="badge-s ${d.delivery_status}">${d.delivery_status.toUpperCase()}</span>
+      </div>
+      <div style="font-size:14px;color:#12295A;font-weight:700">📍 Drop-off Hub: ${d.drop_zone_name} (Fee: KES ${d.delivery_fee})</div>
+      <div style="font-size:12px;color:#4A5A51;margin-top:4px">${d.zone_desc || ''} · Order total: KES ${d.total_amount}</div>
+      ${d.delivery_status !== 'delivered' ? `
+        <div class="pin-row">
+          ${d.delivery_status === 'assigned' ? `<button class="btn-p sec" onclick="pickup(${d.delivery_id})">Mark Picked Up</button>` : ''}
+          <input class="pin-input" id="pin-${d.order_id}" type="text" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" aria-label="4-digit Handover PIN">
+          <button class="btn-p" onclick="verifyPin(${d.order_id})">Confirm Handover</button>
+        </div>
+        <div class="msg" id="msg-${d.order_id}" role="alert"></div>
+      ` : `<div style="margin-top:8px;font-size:12px;color:#0A5A35;font-weight:700">✓ Delivered &amp; Escrow Released</div>`}
+    </div>
+  `).join('');
+}
+
+async function pickup(deliveryId) {
+  const res = await fetch(`/api/v1/delivery/${deliveryId}/pickup`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: headers(),
+  });
+  if (res.ok) loadDeliveries();
+}
+
+async function verifyPin(orderId) {
+  const pin = (document.getElementById(`pin-${orderId}`).value || '').trim();
+  const msgEl = document.getElementById(`msg-${orderId}`);
+  const res = await fetch(`/api/v1/orders/${orderId}/handover`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { ...headers(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ handover_code: pin }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    msgEl.className = 'msg err';
+    msgEl.textContent = `HTTP ${res.status}: ${data.error}`;
+    return;
+  }
+  msgEl.className = 'msg ok';
+  msgEl.textContent = `✓ ${data.message}`;
+  setTimeout(loadDeliveries, 900);
+}
+
+async function logout() {
+  await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'same-origin' });
+  sessionStorage.clear();
+  window.location.href = 'LOGIN.HTML';
+}
+
+init();
+</script>
+</body>
+</html>

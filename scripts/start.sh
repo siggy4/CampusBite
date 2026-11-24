@@ -62,6 +62,7 @@ if [[ "$MODE" != "skip-tests" ]]; then
         tests/test_zones.py \
         tests/test_routes.py \
         tests/test_francis_routes.py \
+        tests/test_rbac_and_map.py \
         tests/test_placeholder.py \
         -v --tb=short
     echo "[start] All module tests passed!"

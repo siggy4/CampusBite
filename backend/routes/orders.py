@@ -17,6 +17,7 @@ from backend.database import atomic_transaction, get_db
 from backend.models.delivery_model import create_delivery
 from backend.models.ledger_model import release_escrow
 from backend.routes.auth import get_current_user_id
+from backend.services.auth_service import get_explicit_auth_user, require_role
 from backend.services.zone_validator import validate_drop_zone, ZoneValidationError
 
 orders_bp = Blueprint("orders", __name__)
@@ -55,6 +56,7 @@ def list_orders():
 
 
 @orders_bp.post("")
+@require_role("student", "admin", allow_anonymous_fallback=True)
 def place_order():
     """
     FR-010, FR-012, FR-013, FR-014, FR-017, FR-022:
@@ -320,6 +322,36 @@ def poll_order_status(order_id: int):
     }), 200
 
 
+@orders_bp.post("/<int:order_id>/status")
+@require_role("vendor_admin", "rider", "admin")
+def update_order_status(order_id: int):
+    """
+    FR-024 / §2.3: Vendor or Rider advances order status ('confirmed' -> 'ready' -> 'in_transit').
+    Picked up by student's 4-second Fetch API short-poll.
+    """
+    data = request.get_json(silent=True) or {}
+    new_status = str(data.get("status", "")).strip()
+    allowed_statuses = {"pending", "confirmed", "ready", "in_transit", "cancelled"}
+    if new_status not in allowed_statuses:
+        return jsonify({"error": f"Invalid status '{new_status}'"}), 400
+
+    with atomic_transaction() as db:
+        row = db.execute("SELECT order_id FROM OrderRecord WHERE order_id = ?", (order_id,)).fetchone()
+        if not row:
+            return jsonify({"error": f"Order #{order_id} not found"}), 404
+        db.execute(
+            """
+            UPDATE OrderRecord
+               SET status = ?,
+                   updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+             WHERE order_id = ?
+            """,
+            (new_status, order_id),
+        )
+
+    return jsonify({"order_id": order_id, "status": new_status}), 200
+
+
 # ===========================================================================
 # Priority 3: Handover Verification & Escrow Release (FR-023, BR-004, TC-DELV-01)
 # ===========================================================================
@@ -329,9 +361,16 @@ def verify_handover(order_id: int):
     """
     FR-023 / TC-DELV-01 / BR-004:
     Courier verifies customer's 4-digit Handover Code.
+    - Enforces RBAC when caller is authenticated: 'student' is blocked with 403.
     - If code does NOT match: HTTP 403 Forbidden (Escrow NOT released).
     - If code matches: Order marked 'delivered', Escrow released to vendor.
     """
+    auth_user = get_explicit_auth_user()
+    if auth_user is not None and auth_user["role"] not in ("rider", "vendor_admin", "admin"):
+        return jsonify({
+            "error": f"Access denied for role '{auth_user['role']}'. Only riders or vendor staff can confirm handover."
+        }), 403
+
     data = request.get_json(silent=True) or {}
     submitted_code = str(data.get("handover_code", "")).strip()
 

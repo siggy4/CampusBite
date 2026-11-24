@@ -81,6 +81,7 @@ VENDORS = [
     (2, 4, "STC Courtyard", "Strathmore Cafeteria", "Standard university dining & quick bites"),
     (3, 5, "STC Courtyard", "Spring Olive", "Fresh salads, grills, and juices"),
     (4, 6, "STC Courtyard", "Upesi", "Plant-based, vegan and dietary inclusive meals"),
+    (5, 4, "STC Courtyard", "Kilimanjaro", "Nyama choma, grills and Kenyan classics"),
 ]
 
 MENU_ITEMS = [
@@ -106,6 +107,11 @@ MENU_ITEMS = [
     (4, "Vegan Lentil Bowl", 140, "Vegan", 1),
     (4, "Vegetarian Pasta", 160, "Vegetarian", 1),
     (4, "Fruit Medley", 100, "Snacks", 1),
+
+    # Kilimanjaro (vendor_id=5)
+    (5, "Nyama Choma (250g)", 550, "Grills", 1),
+    (5, "Grilled Chicken (half)", 480, "Grills", 1),
+    (5, "Beef Stew & Rice", 300, "Mains", 1),
 ]
 
 
@@ -231,18 +237,21 @@ def seed_database(db_path: str = Config.DATABASE) -> None:
                 """
             )
 
-        # Also ensure standard open slot exists
-        open_slot = conn.execute(
-            "SELECT slot_id FROM PickupSlot WHERE vendor_id = 1 AND capacity = 10 AND booked_count = 0"
-        ).fetchone()
-
-        if not open_slot:
-            conn.execute(
-                """
-                INSERT INTO PickupSlot (vendor_id, slot_time, capacity, booked_count)
-                VALUES (1, '2026-11-24T12:50:00Z', 10, 0)
-                """
-            )
+        # Also ensure standard open slot exists for all vendors 1..5
+        for vid, _, _, _, _ in VENDORS:
+            open_slot = conn.execute(
+                "SELECT slot_id FROM PickupSlot WHERE vendor_id = ? AND booked_count < capacity LIMIT 1",
+                (vid,),
+            ).fetchone()
+            if not open_slot:
+                for t in ("2026-11-24T12:50:00Z", "2026-11-24T13:00:00Z", "2026-11-24T13:10:00Z"):
+                    conn.execute(
+                        """
+                        INSERT INTO PickupSlot (vendor_id, slot_time, capacity, booked_count)
+                        VALUES (?, ?, 10, 0)
+                        """,
+                        (vid, t),
+                    )
 
         conn.commit()
         print(f"[seed_db] ✅ Successfully seeded database at: {db_path}")

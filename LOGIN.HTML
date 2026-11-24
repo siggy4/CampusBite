@@ -7,65 +7,117 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <title>Log in | CampusBite</title>
 <style>
-:root{--navy:#12295A;--g:#660000;--gd:#0E6B41;--bg:#F6F7F2;--ink:#14201A;--edge:#8E9C94}
+:root{--navy:#12295A;--g:#660000;--gd:#0E6B41;--bg:#F6F7F2;--ink:#14201A;--edge:#8E9C94;--tint:#E3EEE8}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:var(--navy);font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:var(--ink);line-height:1.5}
 :focus-visible{outline:3px solid var(--navy);outline-offset:3px}
-.screen{position:relative;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:56px;padding:48px 24px;background:var(--bg)}
+.screen{position:relative;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:36px;padding:40px 24px;background:var(--bg)}
 .help{position:absolute;top:24px;right:24px;width:48px;height:48px;display:grid;place-items:center;border:2px solid var(--navy);border-radius:50%;background:#fff;color:var(--navy);font-size:20px;font-weight:800;text-decoration:none}
 .help:hover{background:var(--navy);color:#fff}
 .brand{display:flex;align-items:center;gap:20px}
-.logo-slot,.logo{width: 250px;height:88px;border-radius:16px}
-.logo-slot{border:2px dashed var(--edge);background:#fff}
+.logo{width:250px;height:88px;border-radius:16px}
 .divider{width:2px;height:64px;background:var(--navy)}
 .app{font-size:34px;font-weight:800;color:var(--g)}
-form{width:100%;max-width:760px;display:grid;grid-template-columns:1fr 1fr;gap:32px 72px}
+form{width:100%;max-width:760px;display:grid;grid-template-columns:1fr 1fr;gap:28px 56px}
 label{display:grid;gap:8px;font-weight:600;color:var(--navy)}
 input{height:52px;padding:0 16px;border:1.5px solid var(--edge);border-radius:12px;background:#fff;color:var(--ink);font:inherit}
 input:focus{border-color:var(--navy)}
+.error-banner{grid-column:1 / -1;padding:12px 16px;border-radius:12px;background:#FDECEA;border:1.5px solid #E5A099;color:#9E1F14;font-size:14px;font-weight:600;display:none}
+.error-banner.visible{display:block}
 .actions{grid-column:1 / -1;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:24px}
 .btn{grid-column:2;height:52px;padding:0 48px;border:0;border-radius:26px;background:var(--g);color:#fff;font:inherit;font-weight:700;cursor:pointer}
 .btn:hover{background:var(--gd)}
 .forgot{grid-column:3;color:var(--navy);font-weight:600}
+.demo-roles{width:100%;max-width:760px;padding:18px 20px;background:#fff;border:1.5px solid #D5DBD6;border-radius:18px}
+.demo-roles p{margin:0 0 12px;font-size:13px;font-weight:700;color:var(--navy)}
+.role-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.role-btn{padding:10px 12px;border:1.5px solid #D5DBD6;border-radius:12px;background:var(--bg);color:var(--navy);font:inherit;font-size:13px;font-weight:700;cursor:pointer;text-align:left}
+.role-btn:hover{border-color:var(--navy);background:var(--tint)}
+.role-btn span{display:block;font-size:11px;font-weight:500;color:#4A5A51;margin-top:2px}
 @media(min-width:900px){body{padding:24px}.screen{min-height:calc(100vh - 48px);max-width:1280px;margin:0 auto;border-radius:28px}}
-@media(max-width:720px){.screen{gap:36px}.brand{flex-direction:column;text-align:center}.divider{width:72px;height:2px}form{grid-template-columns:1fr;gap:24px}.actions{grid-template-columns:1fr;justify-items:center}.btn,.forgot{grid-column:1}}
+@media(max-width:720px){.screen{gap:28px}.brand{flex-direction:column;text-align:center}.divider{width:72px;height:2px}form{grid-template-columns:1fr;gap:20px}.actions{grid-template-columns:1fr;justify-items:center}.btn,.forgot{grid-column:1}}
 </style>
 </head>
 <body>
 <main class="screen">
-<a class="help" href="#" aria-label="Help" title="Help">?</a>
+<a class="help" href="/api/v1/health" aria-label="API Health" title="API Health">?</a>
 
 <div class="brand">
-<!-- LOGO SPACE: delete the next line and put your logo here, e.g. <img class="logo" src="logo.png" alt="Strathmore University"> -->
 <img class="logo" src="Strathmore logo.png" alt="Strathmore University"><div class="divider"></div>
 <div class="app">CampusBite</div>
 </div>
 
-<!-- Inputs have no name attribute yet, so Log in just opens home.html. Add names and a real action when the backend exists. -->
-<form action="home.html" id="login-form">
-<label>Username
-<input type="text" name="identity" autocomplete="username" placeholder="Student ID or university email" required>
+<form id="login-form" novalidate>
+<div class="error-banner" id="login-error" role="alert" aria-live="polite"></div>
+<label>Student ID or University Email
+<input type="text" id="identity" name="identity" autocomplete="username" placeholder="e.g. chanteez@strathmore.edu" required>
 </label>
 <label>Password
-<input type="password" name="password" autocomplete="current-password" required>
+<input type="password" id="password" name="password" autocomplete="current-password" placeholder="Any password in prototype mode" required>
 </label>
 <div class="actions">
 <button class="btn" type="submit">Log in</button>
-<a class="forgot" href="#">Forgot password?</a>
+<a class="forgot" href="#demo-roles">Use role switcher ↓</a>
 </div>
 </form>
+
+<section class="demo-roles" id="demo-roles" aria-label="Role-Based Demo Logins">
+  <p>Quick Role Login (FR-001 / FR-002 RBAC — selects role &amp; routes to interface):</p>
+  <div class="role-grid">
+    <button class="role-btn" type="button" onclick="quickLogin('chanteez@strathmore.edu')">🎓 Student<span>chanteez@strathmore.edu</span></button>
+    <button class="role-btn" type="button" onclick="quickLogin('pate@strathmore.edu')">🍳 Vendor (Pate)<span>pate@strathmore.edu</span></button>
+    <button class="role-btn" type="button" onclick="quickLogin('rider1@strathmore.edu')">🛵 Rider<span>rider1@strathmore.edu</span></button>
+    <button class="role-btn" type="button" onclick="quickLogin('admin@strathmore.edu')">🛡️ Admin<span>admin@strathmore.edu</span></button>
+  </div>
+</section>
 </main>
 <script>
-document.querySelector('#login-form').addEventListener('submit', (event) => {
-	event.preventDefault();
-	const identity = new FormData(event.currentTarget).get('identity').trim();
-	const name = identity.includes('@')
-		? identity.split('@')[0].split(/[._-]/)[0]
-		: /^\d+$/.test(identity) ? 'Student' : identity.split(/[\s._-]/)[0];
+const errBox = document.getElementById('login-error');
 
-	sessionStorage.setItem('campusbiteIdentity', identity);
-	sessionStorage.setItem('campusbiteName', name || 'Student');
-	window.location.href = 'HOME.html';
+async function doLogin(identity, password) {
+  errBox.classList.remove('visible');
+  errBox.textContent = '';
+
+  if (!identity) {
+    errBox.textContent = 'Please enter your student ID or university email.';
+    errBox.classList.add('visible');
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/v1/auth/login', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identity, password: password || 'demo' }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      errBox.textContent = `HTTP ${res.status}: ${data.error || 'Authentication failed'}`;
+      errBox.classList.add('visible');
+      return;
+    }
+
+    sessionStorage.setItem('campusbiteUser', JSON.stringify(data));
+    sessionStorage.setItem('campusbiteIdentity', data.email);
+    sessionStorage.setItem('campusbiteName', data.full_name || 'Student');
+    window.location.href = data.redirect_to || 'HOME.html';
+  } catch (_) {
+    errBox.textContent = 'Unable to reach CampusBite backend server.';
+    errBox.classList.add('visible');
+  }
+}
+
+window.quickLogin = function(email) {
+  document.getElementById('identity').value = email;
+  document.getElementById('password').value = 'demo1234';
+  doLogin(email, 'demo1234');
+};
+
+document.querySelector('#login-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const fd = new FormData(event.currentTarget);
+  doLogin((fd.get('identity') || '').trim(), (fd.get('password') || '').trim());
 });
 </script>
 </body>

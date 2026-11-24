@@ -73,3 +73,35 @@ def get_zone_detail(zone_id: int):
         "longitude": zone.longitude,
         "description": zone.description,
     }), 200
+
+
+@zones_bp.post("/validate")
+def validate_zone_selection():
+    """
+    FR-012 / FR-013 / TC-ZONE-01:
+    Validates a drop-off zone selected on the interactive Leaflet campus map.
+    Returns HTTP 422 Unprocessable Entity when a Silent Reading Zone is picked,
+    or HTTP 200 with delivery fee when a Non-Reading Hub is picked.
+    """
+    data = request.get_json(silent=True) or {}
+    zone_id = data.get("zone_id")
+    if zone_id is None:
+        return jsonify({"error": "zone_id is required"}), 400
+
+    result = validate_drop_zone(int(zone_id))
+    if isinstance(result, ZoneValidationError):
+        return jsonify({
+            "valid": False,
+            "zone_id": int(zone_id),
+            "zone_name": result.zone.name if result.zone else None,
+            "zone_type": result.zone.zone_type if result.zone else None,
+            "error": result.reason,
+        }), result.http_status
+
+    return jsonify({
+        "valid": True,
+        "zone_id": result.zone.zone_id,
+        "name": result.zone.name,
+        "zone_type": result.zone.zone_type,
+        "delivery_fee": result.delivery_fee,
+    }), 200

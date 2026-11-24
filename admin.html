@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="HOME.css">
+<title>Admin Console | CampusBite</title>
+<style>
+main{padding:28px 36px 90px}
+@media(max-width:600px){main{padding:22px 16px 90px}}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:24px}
+.role-pill{padding:6px 14px;border-radius:16px;background:#FDECEA;color:#9E1F14;font-size:12px;font-weight:800}
+.inv-badge{padding:8px 14px;border-radius:14px;background:var(--tint);color:#0A5A35;font-size:13px;font-weight:800}
+.logout-btn{padding:8px 18px;border:1.5px solid var(--navy);border-radius:20px;background:#fff;color:var(--navy);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.box{background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:18px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--navy);font-weight:800}
+.fee-in{width:70px;height:34px;padding:0 8px;border:1.5px solid var(--line);border-radius:8px;font:inherit}
+.save-btn{padding:6px 12px;border:0;border-radius:10px;background:var(--navy);color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.alert{padding:14px 18px;border-radius:14px;background:#FDECEA;border:1.5px solid #E5A099;color:#9E1F14;font-weight:700;margin-bottom:20px;display:none}
+</style>
+</head>
+<body>
+<div class="app">
+<main>
+  <div class="alert" id="rbac-alert" role="alert"></div>
+  <div class="topbar">
+    <div>
+      <span class="role-pill">🛡️ SYSTEM ADMIN &amp; LEDGER AUDIT (FR-025 / FR-026)</span>
+      <h1 style="margin-top:8px">Governance Console</h1>
+      <p class="greet-sub" id="admin-user">Verifying admin privileges…</p>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <span class="inv-badge" id="inv-badge">Checking Ledger Invariant…</span>
+      <button class="logout-btn" onclick="logout()">Log out</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <section class="box">
+      <h2 style="margin-top:0">Campus Zones &amp; Fee Policy (FR-025)</h2>
+      <table>
+        <thead><tr><th>Zone</th><th>Type</th><th>Fee (KES)</th><th>Save</th></tr></thead>
+        <tbody id="zones-tb"></tbody>
+      </table>
+    </section>
+
+    <section class="box">
+      <h2 style="margin-top:0">Double-Entry Ledger Audit (FR-026 / NFR-002)</h2>
+      <table>
+        <thead><tr><th>User</th><th>Type</th><th>Amount</th><th>Order</th></tr></thead>
+        <tbody id="ledger-tb"></tbody>
+      </table>
+    </section>
+  </div>
+</main>
+</div>
+
+<script>
+const user = JSON.parse(sessionStorage.getItem('campusbiteUser') || 'null');
+const headers = () => user?.user_id ? { 'X-User-Id': String(user.user_id) } : {};
+
+async function loadOverview() {
+  const meRes = await fetch('/api/v1/auth/me', { credentials: 'same-origin', headers: headers() });
+  const me = await meRes.json();
+  if (me.role !== 'admin') {
+    const al = document.getElementById('rbac-alert');
+    al.style.display = 'block';
+    al.innerHTML = `HTTP 403 RBAC Notice: Logged in as '${me.role}'. <a href="LOGIN.HTML" style="text-decoration:underline">Switch to Admin account</a>.`;
+    return;
+  }
+  document.getElementById('admin-user').textContent = `${me.full_name} (${me.email})`;
+
+  const res = await fetch('/api/v1/admin/overview', { credentials: 'same-origin', headers: headers() });
+  if (!res.ok) return;
+  const data = await res.json();
+
+  document.getElementById('inv-badge').textContent = data.all_invariants_valid
+    ? '✓ NFR-002: All Wallet Balances Match Ledger SUM'
+    : '⚠ Ledger Invariant Mismatch';
+
+  document.getElementById('zones-tb').innerHTML = data.zones.map(z => `
+    <tr>
+      <td><strong>${z.name}</strong></td>
+      <td>${z.zone_type === 'reading_hub' ? '🔴 Quiet Zone' : '🟢 Drop Hub'}</td>
+      <td><input class="fee-in" type="number" id="fee-${z.zone_id}" value="${z.delivery_fee}" ${z.zone_type === 'reading_hub' ? 'disabled' : ''}></td>
+      <td>${z.zone_type === 'non_reading_hub' ? `<button class="save-btn" onclick="saveFee(${z.zone_id})">Update</button>` : '—'}</td>
+    </tr>
+  `).join('');
+
+  document.getElementById('ledger-tb').innerHTML = data.ledger.map(l => `
+    <tr>
+      <td>${l.full_name}</td>
+      <td><strong>${l.entry_type}</strong></td>
+      <td style="color:${l.amount >= 0 ? '#137A4B' : '#C0392B'};font-weight:700">${l.amount >= 0 ? '+' : ''}${l.amount}</td>
+      <td>${l.order_id ? '#' + l.order_id : '—'}</td>
+    </tr>
+  `).join('');
+}
+
+async function saveFee(zoneId) {
+  const fee = parseInt(document.getElementById(`fee-${zoneId}`).value, 10);
+  const res = await fetch(`/api/v1/admin/zones/${zoneId}`, {
+    method: 'PATCH',
+    credentials: 'same-origin',
+    headers: { ...headers(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ delivery_fee: fee }),
+  });
+  if (res.ok) loadOverview();
+}
+
+async function logout() {
+  await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'same-origin' });
+  sessionStorage.clear();
+  window.location.href = 'LOGIN.HTML';
+}
+
+loadOverview();
+</script>
+</body>
+</html>

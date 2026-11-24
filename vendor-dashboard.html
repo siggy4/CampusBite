@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="HOME.css">
+<title>Vendor Kitchen | CampusBite</title>
+<style>
+main{padding:32px 40px 100px}
+@media(max-width:600px){main{padding:24px 16px 90px}}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:24px}
+.role-pill{padding:6px 14px;border-radius:16px;background:var(--tint);color:#0A5A35;font-size:12px;font-weight:800}
+.logout-btn{padding:8px 18px;border:1.5px solid var(--navy);border-radius:20px;background:#fff;color:var(--navy);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.grid{display:grid;grid-template-columns:1.2fr 1fr;gap:24px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.card-box{background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:18px;margin-bottom:14px}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.status{padding:4px 12px;border-radius:12px;font-size:12px;font-weight:700;background:#FFF3CD;color:#856404}
+.status.ready{background:var(--tint);color:#0A5A35}
+.status.delivered{background:#DCE4F5;color:var(--navy)}
+.action-btn{margin-top:10px;padding:10px 18px;border:0;border-radius:18px;background:var(--g);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.action-btn:hover{background:var(--gd)}
+.action-btn.off{background:#FDECEA;color:#9E1F14;border:1.5px solid #E5A099}
+.menu-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.menu-row:last-child{border-bottom:0}
+.alert{padding:14px 18px;border-radius:14px;background:#FDECEA;border:1.5px solid #E5A099;color:#9E1F14;font-weight:700;margin-bottom:20px;display:none}
+</style>
+</head>
+<body>
+<div class="app">
+<main>
+  <div class="alert" id="rbac-alert" role="alert"></div>
+  <div class="topbar">
+    <div>
+      <span class="role-pill">🍳 VENDOR KITCHEN PORTAL (FR-006 / FR-024)</span>
+      <h1 id="vendor-title" style="margin-top:8px">Kitchen Dashboard</h1>
+      <p class="greet-sub" id="vendor-user">Checking credentials…</p>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center">
+      <span class="chip" id="vendor-wallet">KES 0</span>
+      <button class="logout-btn" onclick="logout()">Log out</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <section>
+      <h2 style="margin-top:0">Incoming Orders (Live 4s Poll)</h2>
+      <div id="orders-list">Loading orders…</div>
+    </section>
+    <section>
+      <h2 style="margin-top:0">Menu Stock Control (FR-006 / FR-007)</h2>
+      <div class="card-box" id="menu-list">Loading menu…</div>
+    </section>
+  </div>
+</main>
+</div>
+
+<script>
+const user = JSON.parse(sessionStorage.getItem('campusbiteUser') || 'null');
+let vendorId = user?.vendor_id || 1;
+const headers = () => user?.user_id ? { 'X-User-Id': String(user.user_id) } : {};
+
+async function init() {
+  try {
+    const meRes = await fetch('/api/v1/auth/me', { credentials: 'same-origin', headers: headers() });
+    const me = await meRes.json();
+    if (!['vendor_admin', 'admin'].includes(me.role)) {
+      const al = document.getElementById('rbac-alert');
+      al.style.display = 'block';
+      al.innerHTML = `HTTP 403 RBAC Notice: Logged in as '${me.role}'. <a href="LOGIN.HTML" style="text-decoration:underline">Switch to a Vendor account</a>.`;
+      return;
+    }
+    vendorId = me.vendor_id || vendorId;
+    document.getElementById('vendor-title').textContent = `${me.vendor_name || 'Vendor'} Kitchen`;
+    document.getElementById('vendor-user').textContent = `${me.full_name} (${me.email})`;
+    document.getElementById('vendor-wallet').textContent = `KES ${(me.wallet_balance || 0).toLocaleString()}`;
+    await Promise.all([loadOrders(), loadMenu()]);
+    setInterval(loadOrders, 4000);
+  } catch (_) {}
+}
+
+async function loadOrders() {
+  const res = await fetch(`/api/v1/vendors/${vendorId}/orders`, { credentials: 'same-origin', headers: headers() });
+  const container = document.getElementById('orders-list');
+  if (!res.ok) {
+    container.innerHTML = `<div class="card-box">Unable to load vendor orders (HTTP ${res.status}).</div>`;
+    return;
+  }
+  const orders = await res.json();
+  if (!orders.length) {
+    container.innerHTML = `<div class="card-box">No orders placed yet for this vendor.</div>`;
+    return;
+  }
+  container.innerHTML = orders.map(o => `
+    <div class="card-box">
+      <div class="card-head">
+        <strong>Order #${o.order_id} · KES ${o.total_amount}</strong>
+        <span class="status ${o.status}">${o.status.toUpperCase()}</span>
+      </div>
+      <div style="font-size:13px;color:#4A5A51">${o.items.map(i => `${i.name} × ${i.quantity}`).join(', ')}</div>
+      <div style="font-size:12px;color:#4A5A51;margin-top:6px">Destination: <strong>${o.drop_zone_name}</strong></div>
+      ${o.status === 'confirmed' ? `<button class="action-btn" onclick="markReady(${o.order_id})">✓ Mark Ready for Pickup/Rider</button>` : ''}
+    </div>
+  `).join('');
+}
+
+async function markReady(orderId) {
+  const res = await fetch(`/api/v1/orders/${orderId}/status`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { ...headers(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status: 'ready' }),
+  });
+  if (res.ok) loadOrders();
+}
+
+async function loadMenu() {
+  const res = await fetch(`/api/v1/vendors/${vendorId}/menu`, { credentials: 'same-origin' });
+  const items = await res.json();
+  document.getElementById('menu-list').innerHTML = items.map(i => `
+    <div class="menu-row">
+      <div>
+        <strong>${i.name}</strong>
+        <div style="font-size:12px;color:#4A5A51">KES ${i.price} · ${i.is_available ? 'In Stock' : 'Sold Out'}</div>
+      </div>
+      <button class="action-btn ${i.is_available ? '' : 'off'}" style="margin:0" onclick="toggleStock(${i.id}, ${!i.is_available})">
+        ${i.is_available ? 'Available' : 'Sold Out'}
+      </button>
+    </div>
+  `).join('');
+}
+
+async function toggleStock(itemId, avail) {
+  await fetch(`/api/v1/vendors/${vendorId}/menu/${itemId}`, {
+    method: 'PATCH',
+    credentials: 'same-origin',
+    headers: { ...headers(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ is_available: avail }),
+  });
+  loadMenu();
+}
+
+async function logout() {
+  await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'same-origin' });
+  sessionStorage.clear();
+  window.location.href = 'LOGIN.HTML';
+}
+
+init();
+</script>
+</body>
+</html>

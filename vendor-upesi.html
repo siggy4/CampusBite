@@ -6,6 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <title>Upesi | CampusBite</title>
 </head>
 <body>
@@ -102,70 +103,7 @@
 </nav>
 <a class="profile" href="account-settings.html" aria-label="Account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></a>
 
-<script>
-
-const MENU=[
-  {id:1,name:"Lentil Dhal Bowl",desc:"Spiced red lentils, basmati rice, raita",price:280,cat:"mains",emoji:"🍛",stock:15,vegan:true,lf:true,bg:"#E3F4E5"},
-  {id:2,name:"Falafel Wrap",desc:"Crispy falafel, hummus, pickled veg, flatbread",price:320,cat:"mains",emoji:"🌯",stock:10,vegan:true,lf:true,bg:"#E3F4E5"},
-  {id:3,name:"Avocado Toast",desc:"Sourdough, smashed avo, chilli flakes, lemon",price:300,cat:"mains",emoji:"🥑",stock:8,vegan:true,lf:true,bg:"#E4EFD8"},
-  {id:4,name:"Veggie Samosa (3 pcs)",desc:"Spiced potato and pea filling",price:150,cat:"mains",emoji:"🥟",stock:20,vegan:true,lf:true,bg:"#FFF3CD"},
-  {id:5,name:"Mushroom Stir-Fry",desc:"Sautéed mushrooms, garlic, soy, rice",price:260,cat:"mains",emoji:"🍄",stock:12,vegan:true,lf:true,bg:"#E3F4E5"},
-  {id:6,name:"Paneer Tikka",desc:"Grilled cottage cheese, spiced marinade",price:340,cat:"mains",emoji:"🧀",stock:8,vegan:false,lf:false,bg:"#FFF3CD"},
-  {id:7,name:"Oat Milk Latte",desc:"Espresso with steamed oat milk",price:220,cat:"drinks",emoji:"☕",stock:12,vegan:true,lf:true,bg:"#FBE3B8"},
-  {id:8,name:"Green Smoothie",desc:"Spinach, banana, almond milk, honey",price:200,cat:"drinks",emoji:"🥤",stock:10,vegan:true,lf:true,bg:"#E3F4E5"},
-  {id:9,name:"Hibiscus Iced Tea",desc:"Chilled hibiscus, lemon, mint",price:160,cat:"drinks",emoji:"🌺",stock:15,vegan:true,lf:true,bg:"#FDECEA"},
-  {id:10,name:"Chai Latte",desc:"Spiced tea with steamed milk",price:180,cat:"drinks",emoji:"🍵",stock:10,vegan:false,lf:false,bg:"#FBE3B8"},
-];
-const SLOTS=["12:00","12:10","12:20","12:30","12:40","12:50","13:00","13:10","13:20","13:30"];
-const FULL=["12:20","12:40"];
-let cart={},fulfillment="pickup",slot=null,fee=0,activeCat="all";
-
-function renderMenu(){
-  const items=MENU.filter(i=>{
-    if(activeCat==="vegan") return i.vegan;
-    if(activeCat==="lf") return i.lf;
-    if(activeCat==="mains") return i.cat==="mains";
-    if(activeCat==="drinks") return i.cat==="drinks";
-    return true;
-  });
-  document.getElementById("sec-label").textContent=activeCat==="all"?"Full Menu":document.querySelector(`.cat[data-cat="${activeCat}"]`).textContent.trim();
-  document.getElementById("menu-grid").innerHTML=items.map(i=>{
-    const inCart=cart[i.id];
-    return `<div class="item${i.stock===0?" out":""}">
-      <div class="item-emoji" style="background:${i.bg||'#E3F4E5'}">${i.emoji}</div>
-      <div class="item-body">
-        <h3>${i.name}</h3><p>${i.desc}</p>
-        <div class="item-tags">
-          ${i.vegan?'<span class="tag vegan">Vegan</span>':'<span class="tag veg">Veg</span>'}
-          ${i.lf?'<span class="tag lf">LF</span>':''}
-          ${i.stock===0?'<span class="tag out">Sold out</span>':''}
-        </div>
-      </div>
-      <div class="item-right">
-        <span class="price">KES ${i.price}</span>
-        ${inCart
-          ?`<div class="qty-ctrl"><button onclick="chg(${i.id},-1)">−</button><span>${inCart.qty}</span><button onclick="chg(${i.id},1)">+</button></div>`
-          :`<button class="add-btn" onclick="add(${i.id})" ${i.stock===0?"disabled":""}>Add</button>`}
-      </div>
-    </div>`;
-  }).join("");
-}
-
-let cart={},fulfillment="pickup",slot=null,fee=0,activeCat="all",currentStep=1;
-function goStep(n){currentStep=n;document.querySelectorAll('.step').forEach(s=>s.classList.remove('active'));if(n===1)document.getElementById('step1').classList.add('active');else if(n===2)document.getElementById(fulfillment==='pickup'?'step2-pickup':'step2-delivery').classList.add('active');else if(n===3){document.getElementById('step3').classList.add('active');renderReview();}['d1','d2','d3'].forEach((id,i)=>{const el=document.getElementById(id);el.className=i+1<n?'done':i+1===n?'active':'';});if(n===2&&fulfillment==='pickup')renderSlots();}
-function renderSlots(){document.getElementById("slot-grid").innerHTML=SLOTS.map(s=>`<button class="slot${slot===s?" active":""}" onclick="pickSlot('${s}')" ${FULL.includes(s)?"disabled":""}>${s}${FULL.includes(s)?" x":""}</button>`).join("");}
-function renderReview(){const items=Object.values(cart);const sub=items.reduce((s,i)=>s+i.price*i.qty,0);const total=sub+(fulfillment==="delivery"?fee:0);document.getElementById("modal-items").innerHTML=items.map(i=>`<div class="modal-item"><span class="mi-name">${i.name}</span><div class="mi-qty"><button onclick="chg(${i.id},-1)">-</button><span>${i.qty}</span><button onclick="chg(${i.id},1)">+</button></div><span class="mi-price">KES ${i.price*i.qty}</span></div>`).join("");document.getElementById("subtotal").textContent=`KES ${sub.toLocaleString()}`;document.getElementById("del-row").style.display=fulfillment==="delivery"?"":"none";document.getElementById("del-fee").textContent=`KES ${fee}`;document.getElementById("total").textContent=`KES ${total.toLocaleString()}`;}
-function updateCart(){const items=Object.values(cart);const count=items.reduce((s,i)=>s+i.qty,0);const sub=items.reduce((s,i)=>s+i.price*i.qty,0);const summary=`${count} item${count!==1?'s':''} - KES ${sub.toLocaleString()}`;document.getElementById("ob-summary").textContent=summary;document.getElementById("mob-summary").textContent=summary;const badge=document.getElementById("cart-badge");badge.textContent=count;badge.style.display=count?"grid":"none";document.getElementById("ob-btn").disabled=!count;document.getElementById("mob-bar").classList.toggle("visible",count>0);renderMenu();}
-function add(id){const i=MENU.find(x=>x.id===id);if(!i)return;cart[id]?cart[id].qty++:cart[id]={...i,qty:1};updateCart();}
-function chg(id,d){if(!cart[id])return;cart[id].qty+=d;if(cart[id].qty<=0)delete cart[id];updateCart();if(currentStep===3)renderReview();}
-function setF(t){fulfillment=t;document.getElementById("btn-pickup").classList.toggle("active",t==="pickup");document.getElementById("btn-delivery").classList.toggle("active",t==="delivery");}
-function pickSlot(s){slot=s;renderSlots();document.getElementById('s2p-next').disabled=false;}
-function updateFee(){fee=parseInt(document.getElementById("zone-sel").value)||0;document.getElementById("fee-note").textContent=fee?`KES ${fee} delivery fee`:"";document.getElementById('s2d-next').disabled=!fee;}
-function openModal(){document.getElementById("overlay").classList.add("open");goStep(1);}
-function closeOutside(e){if(e.target===document.getElementById("overlay"))document.getElementById("overlay").classList.remove("open");}
-document.getElementById("cats").addEventListener("click",e=>{const c=e.target.closest(".cat");if(!c)return;activeCat=c.dataset.cat;document.querySelectorAll(".cat").forEach(x=>x.classList.remove("active"));c.classList.add("active");renderMenu();});
-renderMenu();updateCart();
-function checkout(){const items=Object.values(cart);const sub=items.reduce((s,i)=>s+i.price*i.qty,0);const total=sub+(fulfillment==="delivery"?fee:0);const code=Math.floor(1000+Math.random()*9000);sessionStorage.setItem("lastOrder",JSON.stringify({vendor:"Upesi",items,sub,deliveryFee:fee,total,fulfillment,slot,handoverCode:code,status:"Confirmed",placedAt:new Date().toISOString()}));alert("Order placed! Total: KES "+total+" | Code: "+code);cart={};slot=null;fee=0;document.getElementById("zone-sel").value="";document.getElementById("overlay").classList.remove("open");updateCart();}
-</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="campus-checkout.js" data-vendor-id="4" data-vendor-name="Upesi"></script>
 </body>
 </html>

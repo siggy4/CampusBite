@@ -17,7 +17,7 @@
     <div class="avatar">👤</div>
     <h1 class="ph-name" id="ph-name">Student</h1>
     <p class="ph-id" id="ph-id">student@strathmore.edu</p>
-    <span class="ph-role">Customer</span>
+    <span class="ph-role" id="ph-role">Customer</span>
   </div>
 
   <div class="section">
@@ -74,14 +74,31 @@
 </div>
 
 <script>
-const name = sessionStorage.getItem('campusbiteName')||'Student';
-const identity = sessionStorage.getItem('campusbiteIdentity')||'student@strathmore.edu';
-const balance = parseInt(sessionStorage.getItem('cbWallet')||'1500');
-document.getElementById('ph-name').textContent = name;
-document.getElementById('ph-id').textContent = identity;
-document.getElementById('wallet-sub').textContent = `Balance: KES ${balance.toLocaleString()}`;
-function logout(){
-  if(confirm('Log out of CampusBite?')){sessionStorage.clear();window.location.href='LOGIN.HTML';}
+const u = JSON.parse(sessionStorage.getItem('campusbiteUser') || 'null');
+const headers = u?.user_id ? { 'X-User-Id': String(u.user_id) } : {};
+
+(async function loadSettingsProfile() {
+  try {
+    const res = await fetch('/api/v1/auth/me', { credentials: 'same-origin', headers });
+    if (res.ok) {
+      const me = await res.json();
+      document.getElementById('ph-name').textContent = me.full_name;
+      document.getElementById('ph-id').textContent = me.email;
+      document.getElementById('ph-role').textContent = me.role;
+      document.getElementById('wallet-sub').textContent = `Balance: KES ${(me.wallet_balance || 0).toLocaleString()}`;
+      return;
+    }
+  } catch (_) {}
+  document.getElementById('ph-name').textContent = sessionStorage.getItem('campusbiteName') || 'Student';
+  document.getElementById('ph-id').textContent = sessionStorage.getItem('campusbiteIdentity') || 'student@strathmore.edu';
+})();
+
+async function logout(){
+  if(confirm('Log out of CampusBite?')){
+    await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'same-origin' });
+    sessionStorage.clear();
+    window.location.href='LOGIN.HTML';
+  }
 }
 </script>
 </body>
