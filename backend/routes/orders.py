@@ -22,6 +22,38 @@ from backend.services.zone_validator import validate_drop_zone, ZoneValidationEr
 orders_bp = Blueprint("orders", __name__)
 
 
+@orders_bp.get("")
+def list_orders():
+    """List recent orders for the current user."""
+    user_id = get_current_user_id()
+    with get_db() as db:
+        rows = db.execute(
+            """
+            SELECT o.order_id, o.vendor_id, v.name as vendor_name,
+                   o.status, o.total_amount, o.handover_code, o.created_at
+              FROM OrderRecord o
+              JOIN Vendor v ON o.vendor_id = v.vendor_id
+             WHERE o.student_id = ?
+             ORDER BY o.order_id DESC
+             LIMIT 10
+            """,
+            (user_id,),
+        ).fetchall()
+
+    return jsonify([
+        {
+            "order_id": r["order_id"],
+            "vendor_id": r["vendor_id"],
+            "vendor_name": r["vendor_name"],
+            "status": r["status"],
+            "total_amount": r["total_amount"],
+            "handover_code": r["handover_code"],
+            "created_at": r["created_at"],
+        }
+        for r in rows
+    ]), 200
+
+
 @orders_bp.post("")
 def place_order():
     """

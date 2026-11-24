@@ -8,7 +8,8 @@ Stack constraints enforced:
 - Frontend uses CDN Bootstrap 5 + Leaflet.js — no npm build chain here.
 """
 
-from flask import Flask
+from pathlib import Path
+from flask import Flask, jsonify, send_file, redirect
 from backend.config import Config
 
 from backend.routes.auth_stub import auth_bp
@@ -16,21 +17,71 @@ from backend.routes.orders import orders_bp
 from backend.routes.wallet import wallet_bp
 from backend.routes.zones import zones_bp
 
+BASE_DIR = Path(__file__).resolve().parent.parent
+
 
 def create_app(config_object: type = Config) -> Flask:
     """Application factory — returns a fully configured Flask app."""
     app = Flask(__name__)
     app.config.from_object(config_object)
 
-    # --- Register blueprints ------------------------------------------------
+    # --- Register API blueprints at /api/v1/ ---------------------------------
     app.register_blueprint(auth_bp,   url_prefix="/api/v1/auth")
     app.register_blueprint(zones_bp,  url_prefix="/api/v1/zones")
     app.register_blueprint(orders_bp, url_prefix="/api/v1/orders")
     app.register_blueprint(wallet_bp, url_prefix="/api/v1/wallet")
 
+    # --- Friendly Root & Status Endpoints -----------------------------------
+    @app.get("/")
+    def index():
+        # If HOME.html exists, serve it as the home page
+        home_file = BASE_DIR / "HOME.html"
+        if home_file.exists():
+            return send_file(home_file)
+        return jsonify({
+            "service": "CampusBite Backend API",
+            "status": "online",
+            "version": "1.0.0",
+            "endpoints": [
+                "/api/v1/health",
+                "/api/v1/auth/me",
+                "/api/v1/zones",
+                "/api/v1/zones/valid",
+                "/api/v1/orders",
+                "/api/v1/wallet/balance",
+            ],
+        }), 200
+
+    @app.get("/health")
     @app.get("/api/v1/health")
     def health():
         return {"status": "ok", "service": "campusbite-backend"}, 200
+
+    # --- Permissive static HTML page serving (case-insensitive) -------------
+    @app.get("/<path:filename>")
+    def serve_frontend_page(filename: str):
+        # 1. Exact match in project root
+        exact_path = BASE_DIR / filename
+        if exact_path.is_file():
+            return send_file(exact_path)
+
+        # 2. Case-insensitive lookup for .html / .HTML / images
+        lower_name = filename.lower()
+        for candidate in BASE_DIR.glob("*"):
+            if candidate.is_file() and candidate.name.lower() == lower_name:
+                return send_file(candidate)
+
+        # 3. Friendly redirect for common API paths typed without /api/v1/
+        api_aliases = {
+            "zones": "/api/v1/zones",
+            "orders": "/api/v1/orders",
+            "wallet": "/api/v1/wallet/balance",
+            "me": "/api/v1/auth/me",
+        }
+        if lower_name in api_aliases:
+            return redirect(api_aliases[lower_name])
+
+        return jsonify({"error": f"Path '/{filename}' not found. Did you mean '/api/v1/{filename}'?"}), 404
 
     return app
 
