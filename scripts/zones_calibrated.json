@@ -1,0 +1,173 @@
+[
+  {
+    "zone_id": 1,
+    "name": "STMB Library",
+    "zone_type": "reading_hub",
+    "delivery_fee": 0,
+    "latitude": -1.3094,
+    "longitude": 36.8118,
+    "description": "Sir Thomas More Building Library"
+  },
+  {
+    "zone_id": 2,
+    "name": "Usual Library",
+    "zone_type": "reading_hub",
+    "delivery_fee": 0,
+    "latitude": -1.3096,
+    "longitude": 36.8127,
+    "description": "Main Campus Library quiet area"
+  },
+  {
+    "zone_id": 3,
+    "name": "Law Library",
+    "zone_type": "reading_hub",
+    "delivery_fee": 0,
+    "latitude": -1.3087,
+    "longitude": 36.8121,
+    "description": "Law School Library reading halls"
+  },
+  {
+    "zone_id": 4,
+    "name": "Study Cubicles",
+    "zone_type": "reading_hub",
+    "delivery_fee": 0,
+    "latitude": -1.309,
+    "longitude": 36.8126,
+    "description": "Student Center academic study cubicles"
+  },
+  {
+    "zone_id": 5,
+    "name": "Computer Lab",
+    "zone_type": "reading_hub",
+    "delivery_fee": 0,
+    "latitude": -1.3103,
+    "longitude": 36.8121,
+    "description": "Faculty of IT computer laboratories"
+  },
+  {
+    "zone_id": 6,
+    "name": "Gazebo Phase 1",
+    "zone_type": "non_reading_hub",
+    "delivery_fee": 50,
+    "latitude": -1.3092,
+    "longitude": 36.8136,
+    "description": "Phase 1 outdoor social gazebo"
+  },
+  {
+    "zone_id": 7,
+    "name": "Gazebo Phase 2",
+    "zone_type": "non_reading_hub",
+    "delivery_fee": 50,
+    "latitude": -1.3086,
+    "longitude": 36.8145,
+    "description": "Phase 2 outdoor social gazebo"
+  },
+  {
+    "zone_id": 8,
+    "name": "Sports Complex",
+    "zone_type": "non_reading_hub",
+    "delivery_fee": 50,
+    "latitude": -1.3077,
+    "longitude": 36.8147,
+    "description": "Sports complex pavilion seating"
+  },
+  {
+    "zone_id": 9,
+    "name": "STC Courtyard",
+    "zone_type": "non_reading_hub",
+    "delivery_fee": 50,
+    "latitude": -1.3106,
+    "longitude": 36.8133,
+    "description": "Student Center open-air courtyard"
+  },
+  {
+    "zone_id": 10,
+    "name": "Swimming Pool Area",
+    "zone_type": "non_reading_hub",
+    "delivery_fee": 50,
+    "latitude": -1.3081,
+    "longitude": 36.8138,
+    "description": "Campus swimming pool bleachers"
+  },
+  {
+    "zone_id": 11,
+    "name": "Smoking Zone Phase 1",
+    "zone_type": "non_reading_hub",
+    "delivery_fee": 50,
+    "latitude": -1.3097,
+    "longitude": 36.8141,
+    "description": "Phase 1 designated smoking area"
+  },
+  {
+    "zone_id": 12,
+    "name": "Smoking Zone Phase 2",
+    "zone_type": "non_reading_hub",
+    "delivery_fee": 50,
+    "latitude": -1.3091,
+    "longitude": 36.815,
+    "description": "Phase 2 designated smoking area"
+  },
+  {
+    "zone_id": 13,
+    "name": "Madaraka Hostel A",
+    "zone_type": "non_reading_hub",
+    "delivery_fee": 100,
+    "latitude": -1.30756,
+    "longitude": 36.815872,
+    "description": "Madaraka student hostel block A entrance"
+  },
+  {
+    "zone_id": 14,
+    "name": "Madaraka Hostel B",
+    "zone_type": "non_reading_hub",
+    "delivery_fee": 100,
+    "latitude": -1.307453,
+    "longitude": 36.816967,
+    "description": "Madaraka student hostel block B entrance"
+  },
+  {
+    "zone_id": 15,
+    "name": "Madaraka Hostel C",
+    "zone_type": "non_reading_hub",
+    "delivery_fee": 100,
+    "latitude": -1.308675,
+    "longitude": 36.815894,
+    "description": "Madaraka student hostel block C entrance"
+  },
+  {
+    "zone_id": 16,
+    "name": "Madaraka Hostel D",
+    "zone_type": "non_reading_hub",
+    "delivery_fee": 100,
+    "latitude": -1.308397,
+    "longitude": 36.816795,
+    "description": "Madaraka student hostel block D entrance"
+  },
+  {
+    "zone_id": 17,
+    "name": "Qwetu Residences",
+    "zone_type": "non_reading_hub",
+    "delivery_fee": 110,
+    "latitude": -1.310477,
+    "longitude": 36.814799,
+    "description": "Qwetu student residence front gate"
+  },
+  {
+    "zone_id": 18,
+    "name": "Kavoka Residences",
+    "zone_type": "non_reading_hub",
+    "delivery_fee": 110,
+    "latitude": -1.307753,
+    "longitude": 36.817868,
+    "description": "Kavoka hostels drop-off hub"
+  },
+  {
+    "zone_id": 19,
+    "name": "Parallel Four",
+    "zone_type": "non_reading_hub",
+    "delivery_fee": 120,
+    "latitude": -1.310735,
+    "longitude": 36.815872,
+    "description": "Parallel Four residential block"
+  }
+]
