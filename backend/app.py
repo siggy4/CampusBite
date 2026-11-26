@@ -10,6 +10,7 @@ Stack constraints enforced:
 
 from pathlib import Path
 from flask import Flask, jsonify, send_file, redirect
+from werkzeug.middleware.proxy_fix import ProxyFix
 from backend.config import Config
 
 from backend.routes.admin import admin_bp
@@ -29,6 +30,8 @@ def create_app(config_object: type = Config) -> Flask:
     """Application factory — returns a fully configured Flask app."""
     app = Flask(__name__)
     app.config.from_object(config_object)
+    # Honor X-Forwarded-* headers when accessed over public HTTPS tunnels (cross-network testing)
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
     # --- Register API blueprints at /api/v1/ ---------------------------------
     app.register_blueprint(auth_bp,     url_prefix="/api/v1/auth")

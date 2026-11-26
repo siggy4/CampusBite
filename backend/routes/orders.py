@@ -18,7 +18,11 @@ from backend.models.delivery_model import create_delivery
 from backend.models.ledger_model import release_escrow
 from backend.routes.auth import get_current_user_id
 from backend.services.auth_service import get_explicit_auth_user, require_role
-from backend.services.zone_validator import validate_drop_zone, ZoneValidationError
+from backend.services.zone_validator import (
+    ZoneValidationError,
+    validate_drop_zone,
+    validate_pin_coordinates,
+)
 
 orders_bp = Blueprint("orders", __name__)
 
@@ -72,6 +76,8 @@ def place_order():
     vendor_id = data.get("vendor_id")
     slot_id = data.get("slot_id")
     drop_zone_id = data.get("drop_zone_id")
+    drop_lat = data.get("drop_lat")
+    drop_lng = data.get("drop_lng")
     items = data.get("items", [])
 
     if not vendor_id or not items:
@@ -88,6 +94,15 @@ def place_order():
                 "error": zone_result.reason,
                 "zone_id": drop_zone_id,
             }), zone_result.http_status
+        delivery_fee = zone_result.delivery_fee
+    elif drop_lat is not None and drop_lng is not None:
+        zone_result = validate_pin_coordinates(float(drop_lat), float(drop_lng))
+        if isinstance(zone_result, ZoneValidationError):
+            return jsonify({
+                "error": zone_result.reason,
+                "zone_id": zone_result.zone.zone_id if zone_result.zone else None,
+            }), zone_result.http_status
+        drop_zone_id = zone_result.zone.zone_id
         delivery_fee = zone_result.delivery_fee
 
     # -----------------------------------------------------------------------

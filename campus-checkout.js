@@ -1,5 +1,5 @@
-// campus-checkout.js — Shared CampusBite checkout, Leaflet map & real API integration
-// Zero build chain (vanilla JS + Leaflet CDN). Consumed by vendor-*.html pages.
+// campus-checkout.js — Shared CampusBite checkout, Leaflet pindrop map & live API integration
+// Zero build chain (vanilla JS + Leaflet CDN + campus-map.js). Consumed by vendor-*.html pages.
 
 (function () {
   const scriptTag = document.currentScript;
@@ -29,8 +29,7 @@
   let deliveryFee = 0;
   let activeCat = "all";
   let currentStep = 1;
-  let leafletMap = null;
-  let mapMarkers = {};
+  let mapController = null;
 
   function getAuthHeaders(extra = {}) {
     const headers = { ...extra };
@@ -41,131 +40,54 @@
     return headers;
   }
 
-  function showZoneBanner(type, message) {
-    let banner = document.getElementById("zone-alert");
-    if (!banner) {
-      banner = document.createElement("div");
-      banner.id = "zone-alert";
-      banner.setAttribute("role", "alert");
-      banner.setAttribute("aria-live", "polite");
-      banner.style.cssText =
-        "margin-top:10px;padding:10px 14px;border-radius:12px;font-size:13px;font-weight:600;line-height:1.4;display:none;";
-      const zoneSec = document.querySelector("#step2-delivery .zone-sec");
-      if (zoneSec) zoneSec.appendChild(banner);
-    }
-    if (!message) {
-      banner.style.display = "none";
-      banner.textContent = "";
-      return;
-    }
-    if (type === "error") {
-      banner.style.background = "#FDECEA";
-      banner.style.border = "1.5px solid #E5A099";
-      banner.style.color = "#9E1F14";
-    } else {
-      banner.style.background = "#E3EEE8";
-      banner.style.border = "1.5px solid #9ECAB3";
-      banner.style.color = "#0A5A35";
-    }
-    banner.textContent = message;
-    banner.style.display = "block";
-  }
-
-  function ensureMapContainer() {
+  function ensureMapHost() {
     const zoneSec = document.querySelector("#step2-delivery .zone-sec");
     if (!zoneSec) return null;
-    let wrap = document.getElementById("campus-map-wrap");
-    if (!wrap) {
-      wrap = document.createElement("div");
-      wrap.id = "campus-map-wrap";
-      wrap.style.cssText = "margin-bottom:12px;";
-      wrap.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap">
-          <span style="font-size:11px;font-weight:700;color:#4A5A51">
-            🟢 Hubs (Allowed) &nbsp; 🔴 Quiet Zones (Blocked · 422)
-          </span>
-        </div>
-        <div id="campus-map" style="height:210px;width:100%;border-radius:14px;border:1.5px solid #D5DBD6;background:#E9EFEA;z-index:1"></div>
-      `;
-      zoneSec.insertBefore(wrap, zoneSec.firstChild);
+    let host = document.getElementById("checkout-campus-map");
+    if (!host) {
+      host = document.createElement("div");
+      host.id = "checkout-campus-map";
+      host.style.cssText = "margin-bottom:12px;";
+      zoneSec.insertBefore(host, zoneSec.firstChild);
     }
-    return document.getElementById("campus-map");
+    return host;
   }
 
-  function initLeafletMap() {
-    const mapEl = ensureMapContainer();
-    if (!mapEl) return;
+  function initDeliveryMap() {
+    const host = ensureMapHost();
+    if (!host) return;
 
-    if (typeof window.L === "undefined") {
-      mapEl.innerHTML =
-        '<div style="padding:16px;font-size:12px;color:#4A5A51;text-align:center">Map tiles unavailable offline — use the zone dropdown below (quiet zone validation still enforced).</div>';
-      return;
-    }
-
-    if (!leafletMap) {
-      leafletMap = window.L.map(mapEl, { zoomControl: true }).setView([-1.3102, 36.8135], 16);
-      window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution: "&copy; OpenStreetMap",
-      }).addTo(leafletMap);
-
-      ALL_ZONES.forEach((z) => {
-        if (z.latitude == null || z.longitude == null) return;
-        const isQuiet = z.zone_type === "reading_hub";
-        const color = isQuiet ? "#C0392B" : "#137A4B";
-        const marker = window.L.circleMarker([z.latitude, z.longitude], {
-          radius: 9,
-          color: "#ffffff",
-          weight: 2,
-          fillColor: color,
-          fillOpacity: 0.92,
-        }).addTo(leafletMap);
-
-        const label = isQuiet
-          ? `${z.name} (Silent Reading Zone — Blocked)`
-          : `${z.name} (KES ${z.delivery_fee})`;
-        marker.bindTooltip(label, { direction: "top" });
-        marker.on("click", () => handleMapZoneClick(z));
-        mapMarkers[z.zone_id] = marker;
+    if (!mapController && window.CampusBiteMap) {
+      mapController = window.CampusBiteMap.mount({
+        containerId: "checkout-campus-map",
+        bannerId: "zone-alert",
+        zones: ALL_ZONES,
+        getAuthHeaders,
+        height: "220px",
+        onValid(data) {
+          selectedZoneId = data.zone_id;
+          deliveryFee = data.delivery_fee;
+          const sel = document.getElementById("zone-sel");
+          const feeNote = document.getElementById("fee-note");
+          const nextBtn = document.getElementById("s2d-next");
+          if (sel) sel.value = String(data.zone_id);
+          if (feeNote) feeNote.textContent = `${data.name} selected · KES ${deliveryFee} delivery fee`;
+          if (nextBtn) nextBtn.disabled = false;
+        },
+        onInvalid() {
+          selectedZoneId = null;
+          deliveryFee = 0;
+          const sel = document.getElementById("zone-sel");
+          const feeNote = document.getElementById("fee-note");
+          const nextBtn = document.getElementById("s2d-next");
+          if (sel) sel.value = "";
+          if (feeNote) feeNote.textContent = "";
+          if (nextBtn) nextBtn.disabled = true;
+        },
       });
-    }
-
-    setTimeout(() => {
-      if (leafletMap) leafletMap.invalidateSize();
-    }, 150);
-  }
-
-  async function handleMapZoneClick(zone) {
-    const sel = document.getElementById("zone-sel");
-    const nextBtn = document.getElementById("s2d-next");
-    const feeNote = document.getElementById("fee-note");
-
-    try {
-      const res = await fetch("/api/v1/zones/validate", {
-        method: "POST",
-        headers: getAuthHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify({ zone_id: zone.zone_id }),
-      });
-      const data = await res.json();
-
-      if (res.status === 422 || !res.ok || !data.valid) {
-        selectedZoneId = null;
-        deliveryFee = 0;
-        if (sel) sel.value = "";
-        if (feeNote) feeNote.textContent = "";
-        if (nextBtn) nextBtn.disabled = true;
-        showZoneBanner("error", `HTTP ${res.status}: ${data.error || "Delivery not permitted here."}`);
-        return;
-      }
-
-      selectedZoneId = data.zone_id;
-      deliveryFee = data.delivery_fee;
-      if (sel) sel.value = String(data.zone_id);
-      if (feeNote) feeNote.textContent = `${data.name} selected · KES ${deliveryFee} delivery fee`;
-      if (nextBtn) nextBtn.disabled = false;
-      showZoneBanner("ok", `✓ ${data.name} approved (KES ${deliveryFee} delivery fee).`);
-    } catch (_) {
-      showZoneBanner("error", "Unable to reach server to validate zone.");
+    } else if (mapController) {
+      if (ALL_ZONES.length) mapController.setZones(ALL_ZONES);
+      mapController.refresh();
     }
   }
 
@@ -207,6 +129,7 @@
       if (zonesRes.ok) {
         ALL_ZONES = await zonesRes.json();
         populateZoneDropdown();
+        if (mapController) mapController.setZones(ALL_ZONES);
       }
     } catch (err) {
       console.warn("Failed loading live backend data:", err);
@@ -236,7 +159,7 @@
     const hostelHubs = ALL_ZONES.filter((z) => !z.is_reading_hub && z.delivery_fee >= 100);
 
     sel.innerHTML =
-      `<option value="">— Select drop-off hub (or tap map above) —</option>` +
+      `<option value="">— Select drop-off hub (or drop pin on map above) —</option>` +
       `<optgroup label="Campus Hubs (KES 50)">` +
       internalHubs
         .map((z) => `<option value="${z.zone_id}" data-fee="${z.delivery_fee}">${z.name} (KES ${z.delivery_fee})</option>`)
@@ -351,7 +274,7 @@
     else if (n === 2) {
       document.getElementById(fulfillment === "pickup" ? "step2-pickup" : "step2-delivery").classList.add("active");
       if (fulfillment === "pickup") renderSlots();
-      else initLeafletMap();
+      else initDeliveryMap();
     } else if (n === 3) {
       document.getElementById("step3").classList.add("active");
       renderReview();
@@ -405,11 +328,10 @@
       deliveryFee = 0;
       document.getElementById("fee-note").textContent = "";
       document.getElementById("s2d-next").disabled = true;
-      showZoneBanner(null, "");
+      if (mapController) mapController.clearBanner();
       return;
     }
-    const zone = ALL_ZONES.find((z) => z.zone_id === val);
-    if (zone) handleMapZoneClick(zone);
+    if (mapController) mapController.selectZone(val);
   };
 
   window.openModal = function () {

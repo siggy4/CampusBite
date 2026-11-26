@@ -6,23 +6,37 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="HOME.css">
-<title>Admin Console | CampusBite</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<title>Admin Console &amp; Map Calibrator | CampusBite</title>
 <style>
 main{padding:28px 36px 90px}
-@media(max-width:600px){main{padding:22px 16px 90px}}
-.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:24px}
+@media(max-width:600px){main{padding:20px 14px 90px}}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
 .role-pill{padding:6px 14px;border-radius:16px;background:#FDECEA;color:#9E1F14;font-size:12px;font-weight:800}
 .inv-badge{padding:8px 14px;border-radius:14px;background:var(--tint);color:#0A5A35;font-size:13px;font-weight:800}
 .logout-btn{padding:8px 18px;border:1.5px solid var(--navy);border-radius:20px;background:#fff;color:var(--navy);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
-@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:24px}
+@media(max-width:960px){.grid{grid-template-columns:1fr}}
 .box{background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:18px;overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
 th{color:var(--navy);font-weight:800}
 .fee-in{width:70px;height:34px;padding:0 8px;border:1.5px solid var(--line);border-radius:8px;font:inherit}
-.save-btn{padding:6px 12px;border:0;border-radius:10px;background:var(--navy);color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.coord-in{width:118px;height:36px;padding:0 8px;border:1.5px solid var(--line);border-radius:8px;font:inherit;font-size:13px}
+.sel-in{height:36px;padding:0 10px;border:1.5px solid var(--line);border-radius:8px;font:inherit;font-size:13px;background:#fff}
+.save-btn{padding:7px 13px;border:0;border-radius:10px;background:var(--navy);color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.sec-btn{padding:7px 12px;border:1.5px solid var(--navy);border-radius:10px;background:#fff;color:var(--navy);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.green-btn{padding:7px 13px;border:0;border-radius:10px;background:#137A4B;color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .alert{padding:14px 18px;border-radius:14px;background:#FDECEA;border:1.5px solid #E5A099;color:#9E1F14;font-weight:700;margin-bottom:20px;display:none}
+.cal-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0;padding:12px;background:#F7FAF8;border:1.5px solid var(--line);border-radius:14px}
+.cal-field{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:700;color:var(--mut)}
+#admin-cal-map{height:380px;width:100%;border-radius:14px;border:1.5px solid var(--line);background:#E9EFEA;position:relative;z-index:1}
+@media(max-width:600px){#admin-cal-map{height:320px}}
+.cal-status{margin-top:10px;padding:10px 14px;border-radius:12px;font-size:13px;font-weight:600;display:none}
+.cal-status.ok{display:block;background:#E3EEE8;border:1.5px solid #9ECAB3;color:#0A5A35}
+.cal-status.warn{display:block;background:#FFF4E5;border:1.5px solid #F0C36D;color:#7C4D00}
+.cal-status.err{display:block;background:#FDECEA;border:1.5px solid #E5A099;color:#9E1F14}
+.export-pre{margin-top:12px;width:100%;min-height:130px;padding:10px;border-radius:12px;border:1.5px solid var(--line);font-family:monospace;font-size:12px;background:#F8FAFC;color:#12295A;display:none;box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -31,39 +45,416 @@ th{color:var(--navy);font-weight:800}
   <div class="alert" id="rbac-alert" role="alert"></div>
   <div class="topbar">
     <div>
-      <span class="role-pill">🛡️ SYSTEM ADMIN &amp; LEDGER AUDIT (FR-025 / FR-026)</span>
+      <span class="role-pill">🛡️ SYSTEM ADMIN, MAP CALIBRATOR &amp; LEDGER AUDIT (FR-025 / FR-026)</span>
       <h1 style="margin-top:8px">Governance Console</h1>
       <p class="greet-sub" id="admin-user">Verifying admin privileges…</p>
     </div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <span class="inv-badge" id="inv-badge">Checking Ledger Invariant…</span>
+      <a class="sec-btn" href="vendors.html#campus-map-section" style="text-decoration:none">Preview Student Map</a>
       <button class="logout-btn" onclick="logout()">Log out</button>
     </div>
   </div>
 
-  <div class="grid">
-    <section class="box">
-      <h2 style="margin-top:0">Campus Zones &amp; Fee Policy (FR-025)</h2>
-      <table>
-        <thead><tr><th>Zone</th><th>Type</th><th>Fee (KES)</th><th>Save</th></tr></thead>
-        <tbody id="zones-tb"></tbody>
-      </table>
+  <div id="admin-workspace" style="display:none">
+    <!-- Admin-only Zone Coordinate Calibrator -->
+    <section class="box" aria-label="Admin Campus Zone Calibrator">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+        <div>
+          <h2 style="margin:0 0 4px">📍 Admin Zone Coordinate Calibrator (FR-012 / FR-013 / FR-025)</h2>
+          <p style="margin:0;font-size:13px;color:var(--mut)">
+            Pick a zone below, switch to <strong>Satellite View</strong> to spot campus buildings, and <strong>drag any pin</strong>, <strong>tap the map</strong>, or use <strong>phone GPS</strong> to set its exact Strathmore coordinates.
+          </p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="sec-btn" type="button" id="layer-street-btn" onclick="setBaseLayer('street')">🗺️ Street Map</button>
+          <button class="save-btn" type="button" id="layer-sat-btn" onclick="setBaseLayer('sat')">🛰️ Satellite View</button>
+        </div>
+      </div>
+
+      <div class="cal-toolbar">
+        <label class="cal-field">Active Zone
+          <select class="sel-in" id="cal-zone-select" onchange="selectCalZone(this.value)"></select>
+        </label>
+        <label class="cal-field">Zone Type
+          <select class="sel-in" id="cal-type">
+            <option value="reading_hub">🔴 Silent Reading Zone (Blocked · 40m)</option>
+            <option value="non_reading_hub">🟢 Non-Reading Drop Hub (Allowed)</option>
+          </select>
+        </label>
+        <label class="cal-field">Fee (KES)
+          <input class="fee-in" type="number" id="cal-fee" min="0" step="10">
+        </label>
+        <label class="cal-field">Latitude
+          <input class="coord-in" type="number" id="cal-lat" step="0.000001">
+        </label>
+        <label class="cal-field">Longitude
+          <input class="coord-in" type="number" id="cal-lng" step="0.000001">
+        </label>
+        <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;padding-top:14px">
+          <button class="save-btn" type="button" onclick="saveSelectedPin()">Save Pin</button>
+          <button class="sec-btn" type="button" onclick="useCurrentGps()">📡 Use My GPS</button>
+          <label style="display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:var(--navy);cursor:pointer">
+            <input type="checkbox" id="cal-autosave" checked> Auto-save on drag/click
+          </label>
+        </div>
+      </div>
+
+      <div id="admin-cal-map"></div>
+      <div id="cal-status" class="cal-status" role="status" aria-live="polite"></div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px">
+        <span style="font-size:12px;color:var(--mut)">
+          Tip: Click <strong>Sync Calibration to Repo Seed</strong> after moving pins so future restarts (<code>./scripts/start.sh</code>) keep your calibrated map.
+        </span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="sec-btn" type="button" onclick="copyPythonSeed()">📋 Export Python ZONES</button>
+          <button class="green-btn" type="button" onclick="syncSeedFile()">💾 Sync Calibration to Repo Seed</button>
+        </div>
+      </div>
+      <textarea id="cal-export-out" class="export-pre" readonly aria-label="Exported Python ZONES tuples"></textarea>
     </section>
 
-    <section class="box">
-      <h2 style="margin-top:0">Double-Entry Ledger Audit (FR-026 / NFR-002)</h2>
-      <table>
-        <thead><tr><th>User</th><th>Type</th><th>Amount</th><th>Order</th></tr></thead>
-        <tbody id="ledger-tb"></tbody>
-      </table>
-    </section>
+    <div class="grid">
+      <section class="box">
+        <h2 style="margin-top:0">Campus Zones &amp; Fee Policy (FR-025)</h2>
+        <table>
+          <thead><tr><th>Zone</th><th>Type</th><th>Coords</th><th>Fee (KES)</th><th>Actions</th></tr></thead>
+          <tbody id="zones-tb"></tbody>
+        </table>
+      </section>
+
+      <section class="box">
+        <h2 style="margin-top:0">Double-Entry Ledger Audit (FR-026 / NFR-002)</h2>
+        <table>
+          <thead><tr><th>User</th><th>Type</th><th>Amount</th><th>Order</th></tr></thead>
+          <tbody id="ledger-tb"></tbody>
+        </table>
+      </section>
+    </div>
   </div>
 </main>
 </div>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const user = JSON.parse(sessionStorage.getItem('campusbiteUser') || 'null');
 const headers = () => user?.user_id ? { 'X-User-Id': String(user.user_id) } : {};
+
+let ZONES_CACHE = [];
+let selectedZoneId = null;
+let calMap = null;
+let layerGroup = null;
+let streetLayer = null;
+let satLayer = null;
+let activeBase = 'sat';
+let markerById = {};
+
+function escHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+
+function setStatus(kind, msg) {
+  const el = document.getElementById('cal-status');
+  el.className = 'cal-status ' + (kind || '');
+  el.textContent = msg || '';
+  if (!msg) el.className = 'cal-status';
+}
+
+function haversineMeters(lat1, lng1, lat2, lng2) {
+  const R = 6371000;
+  const toRad = d => d * Math.PI / 180;
+  const dPhi = toRad(lat2 - lat1);
+  const dLam = toRad(lng2 - lng1);
+  const a = Math.sin(dPhi/2)**2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLam/2)**2;
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function checkOverlapWarning(zoneId, lat, lng, zoneType) {
+  let nearest = null;
+  for (const other of ZONES_CACHE) {
+    if (other.zone_id === zoneId || other.latitude == null || other.longitude == null) continue;
+    if (other.zone_type === zoneType) continue;
+    const d = haversineMeters(lat, lng, other.latitude, other.longitude);
+    if (d < 45 && (!nearest || d < nearest.d)) {
+      nearest = { d, name: other.name, type: other.zone_type };
+    }
+  }
+  return nearest;
+}
+
+function makeAdminPinIcon(colorHex, isSelected, glyph) {
+  const scale = isSelected ? 1.2 : 1;
+  const w = Math.round(28 * scale);
+  const h = Math.round(36 * scale);
+  const ring = isSelected ? `<circle cx="14" cy="13.5" r="12" fill="none" stroke="#12295A" stroke-width="2" stroke-dasharray="3 2"/>` : '';
+  return L.divIcon({
+    className: 'cb-admin-pin',
+    html: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 28 36">${ring}<path d="M14 2C7.4 2 2 7.4 2 14c0 9.1 12 20 12 20s12-10.9 12-20C26 7.4 20.6 2 14 2z" fill="${colorHex}" stroke="#fff" stroke-width="2"/><circle cx="14" cy="13.5" r="5" fill="#fff"/><text x="14" y="16" text-anchor="middle" font-size="8" font-weight="800" fill="${colorHex}">${glyph}</text></svg>`,
+    iconSize: [w, h],
+    iconAnchor: [w / 2, h],
+    popupAnchor: [0, -h + 4],
+  });
+}
+
+function setBaseLayer(mode) {
+  activeBase = mode;
+  document.getElementById('layer-street-btn').className = mode === 'street' ? 'save-btn' : 'sec-btn';
+  document.getElementById('layer-sat-btn').className = mode === 'sat' ? 'save-btn' : 'sec-btn';
+  if (!calMap) return;
+  if (mode === 'sat') {
+    if (streetLayer && calMap.hasLayer(streetLayer)) calMap.removeLayer(streetLayer);
+    if (satLayer && !calMap.hasLayer(satLayer)) satLayer.addTo(calMap);
+  } else {
+    if (satLayer && calMap.hasLayer(satLayer)) calMap.removeLayer(satLayer);
+    if (streetLayer && !calMap.hasLayer(streetLayer)) streetLayer.addTo(calMap);
+  }
+}
+
+function populateEditor(zone) {
+  if (!zone) return;
+  selectedZoneId = zone.zone_id;
+  document.getElementById('cal-zone-select').value = String(zone.zone_id);
+  document.getElementById('cal-type').value = zone.zone_type;
+  document.getElementById('cal-fee').value = zone.zone_fee ?? zone.delivery_fee;
+  document.getElementById('cal-fee').disabled = zone.zone_type === 'reading_hub';
+  document.getElementById('cal-lat').value = zone.latitude != null ? Number(zone.latitude).toFixed(6) : '';
+  document.getElementById('cal-lng').value = zone.longitude != null ? Number(zone.longitude).toFixed(6) : '';
+}
+
+document.getElementById('cal-type').addEventListener('change', (e) => {
+  const feeIn = document.getElementById('cal-fee');
+  if (e.target.value === 'reading_hub') {
+    feeIn.value = 0;
+    feeIn.disabled = true;
+  } else {
+    if (parseInt(feeIn.value || '0', 10) === 0) feeIn.value = 50;
+    feeIn.disabled = false;
+  }
+});
+
+function renderCalibratorMap() {
+  if (typeof window.L === 'undefined') {
+    setStatus('err', 'Leaflet CDN could not load — you can still type Lat/Lng values above and click Save Pin.');
+    return;
+  }
+  if (!calMap) {
+    calMap = L.map('admin-cal-map', { zoomControl: true }).setView([-1.3095, 36.8130], 17);
+    streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 20,
+      attribution: '&copy; OpenStreetMap',
+    });
+    satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 20,
+      attribution: '&copy; Esri World Imagery',
+    });
+    satLayer.addTo(calMap);
+    layerGroup = L.layerGroup().addTo(calMap);
+
+    calMap.on('click', (e) => {
+      if (!selectedZoneId) return;
+      applyPinMove(selectedZoneId, e.latlng.lat, e.latlng.lng, true);
+    });
+
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => calMap && calMap.invalidateSize()).observe(document.getElementById('admin-cal-map'));
+    }
+  }
+
+  layerGroup.clearLayers();
+  markerById = {};
+
+  for (const z of ZONES_CACHE) {
+    if (z.latitude == null || z.longitude == null) continue;
+    const isQuiet = z.zone_type === 'reading_hub';
+    const isSel = z.zone_id === selectedZoneId;
+    const color = isQuiet ? '#C0392B' : '#137A4B';
+    const radius = isQuiet ? 40 : 50;
+
+    L.circle([z.latitude, z.longitude], {
+      radius,
+      color: isSel ? '#12295A' : color,
+      weight: isSel ? 2.5 : 1.2,
+      dashArray: isSel ? null : '4 4',
+      fillColor: color,
+      fillOpacity: isQuiet ? 0.25 : 0.16,
+      interactive: false,
+    }).addTo(layerGroup);
+
+    const marker = L.marker([z.latitude, z.longitude], {
+      draggable: true,
+      icon: makeAdminPinIcon(color, isSel, isQuiet ? '✕' : '✓'),
+      zIndexOffset: isSel ? 1000 : 0,
+    }).addTo(layerGroup);
+
+    marker.bindTooltip(`${isQuiet ? '🔴' : '🟢'} ${z.name} (${z.latitude.toFixed(5)}, ${z.longitude.toFixed(5)})`, { direction: 'top' });
+    marker.on('click', (ev) => {
+      if (window.L.DomEvent) window.L.DomEvent.stopPropagation(ev);
+      selectCalZone(z.zone_id, false);
+    });
+    marker.on('dragend', (ev) => {
+      const p = ev.target.getLatLng();
+      selectCalZone(z.zone_id, false);
+      applyPinMove(z.zone_id, p.lat, p.lng, true);
+    });
+    markerById[z.zone_id] = marker;
+  }
+
+  setTimeout(() => calMap && calMap.invalidateSize(), 150);
+}
+
+async function applyPinMove(zoneId, lat, lng, allowAutoSave) {
+  const z = ZONES_CACHE.find(item => item.zone_id === Number(zoneId));
+  if (!z) return;
+  const roundedLat = Number(lat.toFixed(6));
+  const roundedLng = Number(lng.toFixed(6));
+  z.latitude = roundedLat;
+  z.longitude = roundedLng;
+  populateEditor(z);
+  renderCalibratorMap();
+
+  const overlap = checkOverlapWarning(z.zone_id, roundedLat, roundedLng, z.zone_type);
+  if (document.getElementById('cal-autosave').checked && allowAutoSave) {
+    await saveZoneToBackend(z.zone_id, {
+      latitude: roundedLat,
+      longitude: roundedLng,
+      zone_type: document.getElementById('cal-type').value,
+      delivery_fee: parseInt(document.getElementById('cal-fee').value || '0', 10),
+    }, overlap);
+  } else if (overlap) {
+    setStatus('warn', `⚠ Preview only (unsaved): ${z.name} is ${Math.round(overlap.d)}m from ${overlap.name}. Quiet Zones (40m) should stay >45m from Drop Hubs.`);
+  } else {
+    setStatus('ok', `Pin moved for ${z.name} (${roundedLat}, ${roundedLng}). Click Save Pin to persist.`);
+  }
+}
+
+function selectCalZone(zoneId, panMap = true) {
+  const z = ZONES_CACHE.find(item => item.zone_id === Number(zoneId));
+  if (!z) return;
+  populateEditor(z);
+  renderCalibratorMap();
+  if (panMap && calMap && z.latitude != null && z.longitude != null) {
+    calMap.panTo([z.latitude, z.longitude]);
+  }
+  setStatus('ok', `Selected '${z.name}' (${z.zone_type === 'reading_hub' ? 'Quiet Zone' : 'Drop Hub'}). Drag its pin or tap anywhere on the map to relocate.`);
+}
+
+async function saveZoneToBackend(zoneId, body, overlapWarning = null) {
+  const res = await fetch(`/api/v1/admin/zones/${zoneId}`, {
+    method: 'PATCH',
+    credentials: 'same-origin',
+    headers: { ...headers(), 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    setStatus('err', `HTTP ${res.status}: ${data.error || 'Failed updating zone'}`);
+    return;
+  }
+  const idx = ZONES_CACHE.findIndex(item => item.zone_id === Number(zoneId));
+  if (idx >= 0) ZONES_CACHE[idx] = data;
+  populateEditor(data);
+  renderZonesTable();
+  renderCalibratorMap();
+
+  const overlap = overlapWarning || checkOverlapWarning(data.zone_id, data.latitude, data.longitude, data.zone_type);
+  if (overlap) {
+    setStatus('warn', `Saved ${data.name} (${data.latitude}, ${data.longitude}), but it is within ${Math.round(overlap.d)}m of ${overlap.name} — consider spacing >45m apart.`);
+  } else {
+    setStatus('ok', `✓ Saved ${data.name} -> (${data.latitude}, ${data.longitude}), fee KES ${data.delivery_fee}.`);
+  }
+}
+
+async function saveSelectedPin() {
+  if (!selectedZoneId) return;
+  const lat = parseFloat(document.getElementById('cal-lat').value);
+  const lng = parseFloat(document.getElementById('cal-lng').value);
+  const zoneType = document.getElementById('cal-type').value;
+  const fee = parseInt(document.getElementById('cal-fee').value || '0', 10);
+  if (Number.isNaN(lat) || Number.isNaN(lng)) {
+    setStatus('err', 'Please enter valid numeric Latitude and Longitude coordinates.');
+    return;
+  }
+  await saveZoneToBackend(selectedZoneId, {
+    latitude: lat,
+    longitude: lng,
+    zone_type: zoneType,
+    delivery_fee: fee,
+  });
+}
+
+function useCurrentGps() {
+  if (!selectedZoneId) return;
+  if (!navigator.geolocation) {
+    setStatus('err', 'Geolocation is not supported by this browser.');
+    return;
+  }
+  setStatus('warn', 'Reading phone/device GPS location…');
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const { latitude, longitude, accuracy } = pos.coords;
+      if (calMap) calMap.setView([latitude, longitude], 18);
+      applyPinMove(selectedZoneId, latitude, longitude, true);
+      if (!document.getElementById('cal-autosave').checked) {
+        setStatus('ok', `GPS acquired (±${Math.round(accuracy)}m). Click Save Pin to store.`);
+      }
+    },
+    (err) => {
+      setStatus('err', `GPS unavailable (${err.message}). Make sure location permission is enabled over HTTPS.`);
+    },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+  );
+}
+
+async function copyPythonSeed() {
+  const res = await fetch('/api/v1/admin/zones/export-seed', { credentials: 'same-origin', headers: headers() });
+  const data = await res.json();
+  if (!res.ok) {
+    setStatus('err', `HTTP ${res.status}: ${data.error || 'Export failed'}`);
+    return;
+  }
+  const box = document.getElementById('cal-export-out');
+  box.style.display = 'block';
+  box.value = data.python_code;
+  try {
+    await navigator.clipboard.writeText(data.python_code);
+    setStatus('ok', `✓ Copied ${data.count} calibrated Python ZONES tuples to clipboard (shown below).`);
+  } catch (_) {
+    setStatus('ok', `Exported ${data.count} zones below — select and copy manually.`);
+  }
+}
+
+async function syncSeedFile() {
+  const res = await fetch('/api/v1/admin/zones/sync-seed', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { ...headers(), 'Content-Type': 'application/json' },
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    setStatus('err', `HTTP ${res.status}: ${data.error || 'Sync failed'}`);
+    return;
+  }
+  const box = document.getElementById('cal-export-out');
+  box.style.display = 'block';
+  box.value = data.python_code;
+  setStatus('ok', `✓ Saved ${data.count} calibrated zones to scripts/zones_calibrated.json (seed_db.py will keep them on restart).`);
+}
+
+function renderZonesTable() {
+  document.getElementById('zones-tb').innerHTML = ZONES_CACHE.map(z => `
+    <tr>
+      <td><strong>${escHtml(z.name)}</strong></td>
+      <td>${z.zone_type === 'reading_hub' ? '🔴 Quiet Zone' : '🟢 Drop Hub'}</td>
+      <td style="font-family:monospace;font-size:11px">${z.latitude != null ? Number(z.latitude).toFixed(5) + ', ' + Number(z.longitude).toFixed(5) : '—'}</td>
+      <td><input class="fee-in" type="number" id="fee-${z.zone_id}" value="${z.delivery_fee}" ${z.zone_type === 'reading_hub' ? 'disabled' : ''}></td>
+      <td style="white-space:nowrap">
+        <button class="sec-btn" type="button" onclick="selectCalZone(${z.zone_id})">📍 Pick</button>
+        ${z.zone_type === 'non_reading_hub' ? `<button class="save-btn" type="button" onclick="saveFee(${z.zone_id})">Update</button>` : ''}
+      </td>
+    </tr>
+  `).join('');
+}
 
 async function loadOverview() {
   const meRes = await fetch('/api/v1/auth/me', { credentials: 'same-origin', headers: headers() });
@@ -71,9 +462,12 @@ async function loadOverview() {
   if (me.role !== 'admin') {
     const al = document.getElementById('rbac-alert');
     al.style.display = 'block';
-    al.innerHTML = `HTTP 403 RBAC Notice: Logged in as '${me.role}'. <a href="LOGIN.HTML" style="text-decoration:underline">Switch to Admin account</a>.`;
+    al.innerHTML = `HTTP 403 RBAC Notice: Logged in as '${escHtml(me.role)}'. Zone calibration and governance require Admin role. <a href="LOGIN.HTML" style="text-decoration:underline">Switch to Admin account</a>.`;
+    document.getElementById('admin-user').textContent = 'Access denied — Admin authentication required.';
+    document.getElementById('admin-workspace').style.display = 'none';
     return;
   }
+  document.getElementById('admin-workspace').style.display = 'block';
   document.getElementById('admin-user').textContent = `${me.full_name} (${me.email})`;
 
   const res = await fetch('/api/v1/admin/overview', { credentials: 'same-origin', headers: headers() });
@@ -84,19 +478,24 @@ async function loadOverview() {
     ? '✓ NFR-002: All Wallet Balances Match Ledger SUM'
     : '⚠ Ledger Invariant Mismatch';
 
-  document.getElementById('zones-tb').innerHTML = data.zones.map(z => `
-    <tr>
-      <td><strong>${z.name}</strong></td>
-      <td>${z.zone_type === 'reading_hub' ? '🔴 Quiet Zone' : '🟢 Drop Hub'}</td>
-      <td><input class="fee-in" type="number" id="fee-${z.zone_id}" value="${z.delivery_fee}" ${z.zone_type === 'reading_hub' ? 'disabled' : ''}></td>
-      <td>${z.zone_type === 'non_reading_hub' ? `<button class="save-btn" onclick="saveFee(${z.zone_id})">Update</button>` : '—'}</td>
-    </tr>
-  `).join('');
+  ZONES_CACHE = data.zones || [];
+  const calSel = document.getElementById('cal-zone-select');
+  calSel.innerHTML = ZONES_CACHE.map(z =>
+    `<option value="${z.zone_id}">${z.zone_type === 'reading_hub' ? '🔴' : '🟢'} ${escHtml(z.name)}</option>`
+  ).join('');
+
+  if (!selectedZoneId && ZONES_CACHE.length) {
+    selectedZoneId = ZONES_CACHE[0].zone_id;
+  }
+  const currentZone = ZONES_CACHE.find(z => z.zone_id === selectedZoneId) || ZONES_CACHE[0];
+  populateEditor(currentZone);
+  renderZonesTable();
+  renderCalibratorMap();
 
   document.getElementById('ledger-tb').innerHTML = data.ledger.map(l => `
     <tr>
-      <td>${l.full_name}</td>
-      <td><strong>${l.entry_type}</strong></td>
+      <td>${escHtml(l.full_name)}</td>
+      <td><strong>${escHtml(l.entry_type)}</strong></td>
       <td style="color:${l.amount >= 0 ? '#137A4B' : '#C0392B'};font-weight:700">${l.amount >= 0 ? '+' : ''}${l.amount}</td>
       <td>${l.order_id ? '#' + l.order_id : '—'}</td>
     </tr>
@@ -105,13 +504,7 @@ async function loadOverview() {
 
 async function saveFee(zoneId) {
   const fee = parseInt(document.getElementById(`fee-${zoneId}`).value, 10);
-  const res = await fetch(`/api/v1/admin/zones/${zoneId}`, {
-    method: 'PATCH',
-    credentials: 'same-origin',
-    headers: { ...headers(), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ delivery_fee: fee }),
-  });
-  if (res.ok) loadOverview();
+  await saveZoneToBackend(zoneId, { delivery_fee: fee });
 }
 
 async function logout() {
