@@ -6,6 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <title>Strathmore Cafeteria | CampusBite</title>
 </head>
 <body>
@@ -128,97 +129,8 @@
 </nav>
 <a class="profile" href="account-settings.html" aria-label="Account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></a>
 
-<script>
-const MENU=[
-  {id:1,name:"Ugali & Beef Stew",desc:"Maize meal with slow-cooked beef",price:280,cat:"kenyan",emoji:"&#127858;",stock:30},
-  {id:2,name:"Chapati & Chicken",desc:"Soft chapati with grilled chicken",price:300,cat:"kenyan",emoji:"&#129395;",stock:20},
-  {id:3,name:"Githeri",desc:"Maize and beans stew",price:180,cat:"kenyan",emoji:"&#129752;",stock:15},
-  {id:4,name:"Mukimo",desc:"Mashed potato with peas and corn",price:200,cat:"kenyan",emoji:"&#129364;",stock:12},
-  {id:5,name:"Pilau",desc:"Spiced rice with beef, Kenyan style",price:260,cat:"kenyan",emoji:"&#127835;",stock:18},
-  {id:6,name:"Matumbo",desc:"Tripe stew with tomatoes and spices",price:220,cat:"kenyan",emoji:"&#129368;",stock:8},
-  {id:7,name:"Pasta Bolognese",desc:"Spaghetti with rich meat sauce",price:320,cat:"international",emoji:"&#127837;",stock:10,intl:true},
-  {id:8,name:"Chicken Fried Rice",desc:"Wok-fried rice, egg, vegetables",price:300,cat:"international",emoji:"&#127834;",stock:14,intl:true},
-  {id:9,name:"Beef Burger & Fries",desc:"Flame-grilled patty, pickles, fries",price:420,cat:"international",emoji:"&#127828;",stock:8,intl:true},
-  {id:10,name:"Vegetable Curry",desc:"Mixed veg in spiced coconut sauce",price:260,cat:"international",emoji:"&#127835;",stock:10,intl:true},
-  {id:11,name:"Soda (500ml)",desc:"Assorted sodas",price:80,cat:"drinks",emoji:"&#129380;",stock:50},
-  {id:12,name:"Water (500ml)",desc:"Still mineral water",price:50,cat:"drinks",emoji:"&#128167;",stock:60},
-  {id:13,name:"Mango Juice",desc:"Fresh mango juice",price:120,cat:"drinks",emoji:"&#129389;",stock:20},
-];
-const SLOTS=["12:00","12:10","12:20","12:30","12:40","12:50","13:00","13:10","13:20","13:30"];
-const FULL=["12:20","12:40"];
-let cart={},fulfillment="pickup",slot=null,fee=0,locSurcharge=0,pickedLoc=null,activeCat="all",currentStep=1;
-
-function goStep(n){
-  currentStep=n;
-  document.querySelectorAll('.step').forEach(s=>s.classList.remove('active'));
-  if(n===1) document.getElementById('step1').classList.add('active');
-  else if(n===2) document.getElementById(fulfillment==='pickup'?'step2-pickup':'step2-delivery').classList.add('active');
-  else if(n===3){document.getElementById('step3').classList.add('active');renderReview();}
-  ['d1','d2','d3'].forEach((id,i)=>{const el=document.getElementById(id);el.className=i+1<n?'done':i+1===n?'active':'';});
-  if(n===2&&fulfillment==='pickup') renderSlots();
-}
-function renderMenu(){
-  const items=MENU.filter(i=>activeCat==="all"||i.cat===activeCat);
-  document.getElementById("sec-label").textContent=activeCat==="all"?"Full Menu":document.querySelector(`.cat[data-cat="${activeCat}"]`).textContent.trim();
-  document.getElementById("menu-grid").innerHTML=items.map(i=>{
-    const inCart=cart[i.id];
-    return `<div class="item${i.stock===0?" out":""}">
-      <div class="item-emoji" style="background:${i.cat==='drinks'?'#E8F4FD':i.cat==='international'?'#F0E6FF':'#DCE4F5'}">${i.emoji}</div>
-      <div class="item-body"><h3>${i.name}</h3><p>${i.desc}</p>
-        <div class="item-tags">${i.intl?'<span class="tag intl">Intl</span>':''}${i.stock===0?'<span class="tag out">Sold out</span>':''}</div>
-      </div>
-      <div class="item-right"><span class="price">KES ${i.price}</span>
-        ${inCart?`<div class="qty-ctrl"><button onclick="chg(${i.id},-1)">-</button><span>${inCart.qty}</span><button onclick="chg(${i.id},1)">+</button></div>`:`<button class="add-btn" onclick="add(${i.id})" ${i.stock===0?"disabled":""}>Add</button>`}
-      </div></div>`;
-  }).join("");
-}
-function renderSlots(){
-  document.getElementById("slot-grid").innerHTML=SLOTS.map(s=>`<button class="slot${slot===s?" active":""}" onclick="pickSlot('${s}')" ${FULL.includes(s)?"disabled":""}>${s}${FULL.includes(s)?" x":""}</button>`).join("");
-}
-function renderReview(){
-  const items=Object.values(cart);
-  const sub=items.reduce((s,i)=>s+i.price*i.qty,0);
-  const total=sub+locSurcharge+(fulfillment==="delivery"?fee:0);
-  document.getElementById("modal-items").innerHTML=items.map(i=>`<div class="modal-item"><span class="mi-name">${i.name}</span><div class="mi-qty"><button onclick="chg(${i.id},-1)">-</button><span>${i.qty}</span><button onclick="chg(${i.id},1)">+</button></div><span class="mi-price">KES ${i.price*i.qty}</span></div>`).join("");
-  document.getElementById("subtotal").textContent=`KES ${sub.toLocaleString()}`;
-  document.getElementById("loc-row").style.display=locSurcharge>0?"":"none";
-  document.getElementById("del-row").style.display=fulfillment==="delivery"?"":"none";
-  document.getElementById("del-fee").textContent=`KES ${fee}`;
-  document.getElementById("total").textContent=`KES ${total.toLocaleString()}`;
-}
-function updateCart(){
-  const items=Object.values(cart);const count=items.reduce((s,i)=>s+i.qty,0);const sub=items.reduce((s,i)=>s+i.price*i.qty,0);
-  const summary=`${count} item${count!==1?'s':''} - KES ${sub.toLocaleString()}`;
-  document.getElementById("ob-summary").textContent=summary;document.getElementById("mob-summary").textContent=summary;
-  const badge=document.getElementById("cart-badge");badge.textContent=count;badge.style.display=count?"grid":"none";
-  document.getElementById("ob-btn").disabled=!count;document.getElementById("mob-bar").classList.toggle("visible",count>0);
-  renderMenu();
-}
-function add(id){const i=MENU.find(x=>x.id===id);if(!i)return;cart[id]?cart[id].qty++:cart[id]={...i,qty:1};updateCart();}
-function chg(id,d){if(!cart[id])return;cart[id].qty+=d;if(cart[id].qty<=0)delete cart[id];updateCart();if(currentStep===3)renderReview();}
-function setF(t){fulfillment=t;document.getElementById("btn-pickup").classList.toggle("active",t==="pickup");document.getElementById("btn-delivery").classList.toggle("active",t==="delivery");}
-function pickLoc(loc){
-  pickedLoc=loc;locSurcharge=loc==="phase1"?50:0;
-  document.getElementById("loc-p1").classList.toggle("active",loc==="phase1");
-  document.getElementById("loc-p2").classList.toggle("active",loc==="phase2");
-  if(slot) document.getElementById("s2p-next").disabled=false;
-}
-function pickSlot(s){slot=s;renderSlots();if(pickedLoc) document.getElementById("s2p-next").disabled=false;}
-function updateFee(){fee=parseInt(document.getElementById("zone-sel").value)||0;document.getElementById("fee-note").textContent=fee?`KES ${fee} delivery fee`:"";document.getElementById("s2d-next").disabled=!fee;}
-function openModal(){document.getElementById("overlay").classList.add("open");goStep(1);}
-function closeOutside(e){if(e.target===document.getElementById("overlay"))document.getElementById("overlay").classList.remove("open");}
-function checkout(){
-  const items=Object.values(cart);const sub=items.reduce((s,i)=>s+i.price*i.qty,0);
-  const total=sub+locSurcharge+(fulfillment==="delivery"?fee:0);
-  const code=Math.floor(1000+Math.random()*9000);
-  sessionStorage.setItem("lastOrder",JSON.stringify({vendor:"Strathmore Cafeteria",items,sub,locSurcharge,deliveryFee:fee,total,fulfillment,location:pickedLoc,slot,handoverCode:code,status:"Confirmed",placedAt:new Date().toISOString()}));
-  alert("Order placed! Total: KES "+total+" | Code: "+code);
-  cart={};slot=null;fee=0;locSurcharge=0;pickedLoc=null;
-  document.getElementById("zone-sel").value="";
-  document.getElementById("overlay").classList.remove("open");updateCart();
-}
-document.getElementById("cats").addEventListener("click",e=>{const c=e.target.closest(".cat");if(!c)return;activeCat=c.dataset.cat;document.querySelectorAll(".cat").forEach(x=>x.classList.remove("active"));c.classList.add("active");renderMenu();});
-renderMenu();updateCart();
-</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="campus-map.js"></script>
+<script src="campus-checkout.js" data-vendor-id="2" data-vendor-name="Strathmore Cafeteria"></script>
 </body>
 </html>

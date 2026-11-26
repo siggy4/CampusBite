@@ -17,8 +17,9 @@
   <h1 id="greet-name">Hi there! 👋</h1>
   <p class="greet-sub">What are we eating today?</p>
 </div>
-<a class="chip" href="wallet.html" aria-label="Wallet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M3 7l12-3v3"/><circle cx="16.5" cy="13.5" r="1"/></svg>KES 1,500</a>
+<a class="chip" href="wallet.html" id="wallet-chip" aria-label="Wallet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M3 7l12-3v3"/><circle cx="16.5" cy="13.5" r="1"/></svg>KES 1,500</a>
 </header>
+<div id="role-banner" style="display:none;margin:12px 0;padding:10px 16px;border-radius:14px;background:#E3EEE8;color:#0A5A35;font-size:13px;font-weight:700"></div>
 
 <h2>🍽️ What You Should Eat</h2>
 <div class="featured">
@@ -88,7 +89,7 @@
 </div>
 
 <div class="ad-stack">
-<a class="ad-banner ad-navy" href="vendors.html"><span class="ad-emoji">🛵</span><div class="ad-body"><strong>Free delivery today!</strong><p>On orders over KES 400 to any campus hub</p></div><span class="ad-btn">Order now</span></a>
+<a class="ad-banner ad-navy" href="vendors.html#campus-map-section"><span class="ad-emoji">🗺️</span><div class="ad-body"><strong>Interactive Campus Drop-Off Map</strong><p>Drop a pin to check hubs (KES 50+) &amp; test Quiet Zone blocks</p></div><span class="ad-btn">Open map</span></a>
 <a class="ad-banner ad-green" href="vendor-upesi.html"><span class="ad-emoji">🌿</span><div class="ad-body"><strong>Try Upesi today</strong><p>100% vegetarian &amp; vegan options</p></div><span class="ad-btn">Explore</span></a>
 </div>
 </main>
@@ -101,12 +102,36 @@
 <a class="profile" href="account.html" aria-label="My account" title="My account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></a>
 </div>
 <script>
-const name = sessionStorage.getItem('campusbiteName') || 'there';
-const cap = name.charAt(0).toUpperCase() + name.slice(1);
-document.getElementById('greet-name').textContent = `Hi ${cap}! 👋`;
 const h = new Date().getHours();
 const tod = h < 12 ? 'Good morning ☀️' : h < 17 ? 'Good afternoon ☀️' : 'Good evening 🌙';
 document.getElementById('greet-time').textContent = tod;
+
+(async function loadProfile() {
+  const user = JSON.parse(sessionStorage.getItem('campusbiteUser') || 'null');
+  const headers = user?.user_id ? { 'X-User-Id': String(user.user_id) } : {};
+  try {
+    const res = await fetch('/api/v1/auth/me', { credentials: 'same-origin', headers });
+    if (res.ok) {
+      const me = await res.json();
+      const first = (me.full_name || 'there').split(' ')[0];
+      document.getElementById('greet-name').textContent = `Hi ${first}! 👋`;
+      const chip = document.getElementById('wallet-chip');
+      if (chip) {
+        const svg = chip.querySelector('svg')?.outerHTML || '';
+        chip.innerHTML = `${svg}KES ${(me.wallet_balance || 0).toLocaleString()}`;
+      }
+      if (me.role && me.role !== 'student' && me.redirect_to) {
+        const rb = document.getElementById('role-banner');
+        rb.style.display = 'block';
+        rb.innerHTML = `Signed in as <strong>${me.role}</strong> · <a href="${me.redirect_to}" style="text-decoration:underline">Open your ${me.role} console →</a>`;
+      }
+      return;
+    }
+  } catch (_) {}
+  const name = sessionStorage.getItem('campusbiteName') || 'there';
+  const cap = name.charAt(0).toUpperCase() + name.slice(1);
+  document.getElementById('greet-name').textContent = `Hi ${cap}! 👋`;
+})();
 </script>
 </body>
 </html>

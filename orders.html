@@ -94,62 +94,88 @@ main{padding:40px 48px 170px}
 </div>
 
 <script>
-const PAST_ORDERS = [
-  {id:'#1041',vendor:'Upesi',desc:'Veggie bowl · Monday',total:380,status:'Collected',link:'vendor-upesi.html'},
-  {id:'#1037',vendor:'Pate',desc:'Pate platter · Delivered to Hostel B · Friday',total:350,status:'Delivered',link:'vendor-pate.html'},
-  {id:'#1032',vendor:'Kilimanjaro',desc:'Coffee and mandazi · Wednesday',total:210,status:'Collected',link:'vendor-kilimanjaro.html'},
-  {id:'#1029',vendor:'Pate',desc:'Chicken pie · Last week',total:350,status:'Refunded',link:'vendor-pate.html'},
-  {id:'#1024',vendor:'Strathmore Cafeteria',desc:'Chapati and stew · Last week',total:280,status:'Collected',link:'vendor-cafeteria.html'},
-  {id:'#1018',vendor:'Spring Olive',desc:'Beef burger · Delivered to Hostel B · Last week',total:380,status:'Delivered',link:'vendor-springolive.html'},
-];
-
 const REORDERS = [
-  {label:'Upesi · Veggie bowl · KES 380',link:'vendor-upesi.html'},
-  {label:'Pate · Pate platter · KES 350',link:'vendor-pate.html'},
-  {label:'Kilimanjaro · Coffee and mandazi · KES 210',link:'vendor-kilimanjaro.html'},
+  {label:'Pate · Chapati Wrap · KES 120',link:'vendor-pate.html'},
+  {label:'Upesi · Vegan Lentil Bowl · KES 140',link:'vendor-upesi.html'},
+  {label:'Strathmore Cafeteria · Rice & Chicken Stew · KES 150',link:'vendor-cafeteria.html'},
 ];
-
-const live = JSON.parse(sessionStorage.getItem('lastOrder')||'null');
-
-// in-progress
-const progressCol = document.getElementById('progress-col');
-if(live && ['Confirmed','Preparing','On the way'].includes(live.status)){
-  const steps = ['Confirmed','Preparing','Ready','Collected'];
-  const idx = steps.indexOf(live.status);
-  const bars = steps.map((_,i)=>`<div class="pb-step ${i<idx?'done':i===idx?'active':''}"></div>`).join('');
-  const orderNum = '#' + Math.floor(1040+Math.random()*10);
-  progressCol.innerHTML=`
-    <div class="progress-card">
-      <div class="pc-head">
-        <span class="pc-name">Order ${orderNum} · ${live.vendor}</span>
-        <span class="pc-status ${live.status.toLowerCase().replace(' ','-')}">${live.status}</span>
-      </div>
-      <div class="progress-bar">${bars}</div>
-      <p class="pc-meta">${live.fulfillment==='pickup'?'Pickup '+live.slot:'Delivery on the way'} · Code <strong>${live.handoverCode||'—'}</strong> · KES ${live.total?.toLocaleString()}</p>
-    </div>`;
-} else {
-  progressCol.innerHTML=`<div class="empty-card">No active orders right now.</div>`;
-}
-
-// order again
 document.getElementById('reorder-col').innerHTML = REORDERS.map(r=>`
   <div class="reorder-card">
     <span class="rc-info">${r.label}</span>
     <button class="rc-btn" onclick="location.href='${r.link}'">Order again</button>
   </div>`).join('');
 
-// past orders
-document.getElementById('past-col').innerHTML = PAST_ORDERS.map(o=>`
-  <div class="past-card" onclick="location.href='${o.link}'">
-    <div class="past-left">
-      <p class="past-name">Order ${o.id} · ${o.vendor}</p>
-      <p class="past-desc">${o.desc}</p>
-    </div>
-    <div class="past-right">
-      <span class="past-status ${o.status.toLowerCase()}">${o.status}</span>
-      <span class="past-amount">KES ${o.total}</span>
-    </div>
-  </div>`).join('');
+const user = JSON.parse(sessionStorage.getItem('campusbiteUser') || 'null');
+const headers = () => user?.user_id ? { 'X-User-Id': String(user.user_id) } : {};
+let activeOrderIds = [];
+
+function renderOrders(orders) {
+  const activeStatuses = ['pending', 'confirmed', 'ready', 'in_transit'];
+  const active = orders.filter(o => activeStatuses.includes(o.status));
+  const past = orders.filter(o => !activeStatuses.includes(o.status));
+  activeOrderIds = active.map(o => o.order_id);
+
+  const steps = ['confirmed', 'ready', 'in_transit', 'delivered'];
+  const progressCol = document.getElementById('progress-col');
+  progressCol.innerHTML = active.length ? active.map(o => {
+    const idx = Math.max(0, steps.indexOf(o.status));
+    const bars = steps.map((_, i) => `<div class="pb-step ${i < idx ? 'done' : i === idx ? 'active' : ''}"></div>`).join('');
+    const badgeCls = o.status === 'ready' ? 'preparing' : o.status === 'in_transit' ? 'on-the-way' : 'confirmed';
+    return `
+      <div class="progress-card" id="order-card-${o.order_id}">
+        <div class="pc-head">
+          <span class="pc-name">Order #${o.order_id} · ${o.vendor_name}</span>
+          <span class="pc-status ${badgeCls}" id="order-status-${o.order_id}">${o.status.toUpperCase()}</span>
+        </div>
+        <div class="progress-bar">${bars}</div>
+        <p class="pc-meta">Handover PIN: <strong>${o.handover_code || '—'}</strong> · KES ${o.total_amount.toLocaleString()} · <span style="font-size:11px">4s live poll</span></p>
+      </div>`;
+  }).join('') : `<div class="empty-card">No active orders right now.</div>`;
+
+  const pastCol = document.getElementById('past-col');
+  pastCol.innerHTML = past.length ? past.map(o => `
+    <div class="past-card">
+      <div class="past-left">
+        <p class="past-name">Order #${o.order_id} · ${o.vendor_name}</p>
+        <p class="past-desc">${new Date(o.created_at).toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short' })}</p>
+      </div>
+      <div class="past-right">
+        <span class="past-status ${o.status}">${o.status.toUpperCase()}</span>
+        <span class="past-amount">KES ${o.total_amount}</span>
+      </div>
+    </div>`).join('') : `<div class="empty-card">No past orders yet.</div>`;
+}
+
+async function loadOrders() {
+  try {
+    const res = await fetch('/api/v1/orders', { credentials: 'same-origin', headers: headers() });
+    if (res.ok) {
+      const orders = await res.json();
+      renderOrders(orders);
+    }
+  } catch (_) {}
+}
+
+// FR-024: 4-second HTTP short-polling via Fetch API
+setInterval(async () => {
+  if (!activeOrderIds.length) return;
+  let changed = false;
+  for (const id of activeOrderIds) {
+    try {
+      const res = await fetch(`/api/v1/orders/${id}/status`, { credentials: 'same-origin' });
+      if (res.ok) {
+        const st = await res.json();
+        const badge = document.getElementById(`order-status-${id}`);
+        if (badge && badge.textContent !== st.status.toUpperCase()) {
+          changed = true;
+        }
+      }
+    } catch (_) {}
+  }
+  if (changed) loadOrders();
+}, 4000);
+
+loadOrders();
 </script>
 </body>
 </html>

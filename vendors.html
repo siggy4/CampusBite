@@ -7,6 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="HOME.css">
 <link rel="stylesheet" href="vendors.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <title>Vendors | CampusBite</title>
 </head>
 <body>
@@ -14,6 +15,14 @@
 <main>
   <div class="slideshow" id="slideshow">
     <div class="slide-dots" id="slide-dots"></div>
+  </div>
+
+  <div class="section" id="campus-map-section">
+    <div style="background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:18px;margin-bottom:20px">
+      <h2 style="margin:0 0 4px;font-size:18px;color:var(--navy)">🗺️ Campus Delivery &amp; Quiet Zone Map</h2>
+      <p style="margin:0 0 12px;font-size:13px;color:var(--mut)">Drop a pin anywhere on Strathmore campus to preview delivery fees or verify Quiet Zone blocks (HTTP 422).</p>
+      <div id="vendors-campus-map"></div>
+    </div>
   </div>
 
   <div class="section" id="vendor-list"></div>
@@ -28,6 +37,17 @@
 <a class="profile" href="account-settings.html" aria-label="Account" title="Account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></a>
 </div>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="campus-map.js"></script>
+<script>
+if (window.CampusBiteMap) {
+  window.CampusBiteMap.mount({
+    containerId: 'vendors-campus-map',
+    bannerId: 'vendors-zone-alert',
+    height: '280px',
+  });
+}
+</script>
 <script>
 const VENDORS = [
   {emoji:'🍛',name:'Strathmore Cafeteria',desc:'Local delicacies & international dishes',items:['Ugali & Stew','Pilau','Pasta','Fried Rice'],tag:'Open now',tagClass:'',bg:'#DCE4F5',link:'vendor-cafeteria.html',slideColor:'#1A3A6E',slideTag:'Daily specials'},

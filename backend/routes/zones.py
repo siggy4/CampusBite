@@ -11,7 +11,14 @@ SRS Traceability:
 
 from flask import Blueprint, jsonify, request
 from backend.models.delivery_model import get_all_zones, get_zone_by_id
-from backend.services.zone_validator import get_valid_drop_zones_with_fees, validate_drop_zone, ZoneValidationError
+from backend.services.zone_validator import (
+    CAMPUS_HUB_RADIUS_M,
+    QUIET_ZONE_RADIUS_M,
+    ZoneValidationError,
+    get_valid_drop_zones_with_fees,
+    validate_drop_zone,
+    validate_pin_coordinates,
+)
 
 zones_bp = Blueprint("zones", __name__)
 
@@ -19,7 +26,7 @@ zones_bp = Blueprint("zones", __name__)
 @zones_bp.get("")
 def list_zones():
     """
-    FR-012: List all campus zones.
+    FR-012: List all campus zones with geofence radius metadata for Leaflet.js map rendering.
     Allows query parameter ?type=non_reading_hub or ?type=reading_hub.
     """
     zone_type_filter = request.args.get("type", "").strip().lower()
@@ -37,6 +44,8 @@ def list_zones():
             "delivery_fee": z.delivery_fee,
             "latitude": z.latitude,
             "longitude": z.longitude,
+            "geofence_radius_m": QUIET_ZONE_RADIUS_M if z.is_reading_hub else 50.0,
+            "max_hub_snap_m": CAMPUS_HUB_RADIUS_M if z.is_non_reading_hub else None,
             "description": z.description,
         }
         for z in zones
@@ -72,4 +81,47 @@ def get_zone_detail(zone_id: int):
         "latitude": zone.latitude,
         "longitude": zone.longitude,
         "description": zone.description,
+    }), 200
+
+
+@zones_bp.post("/validate")
+def validate_zone_selection():
+    """
+    FR-012 / FR-013 / TC-ZONE-01:
+    Validates either a discrete zone_id OR an arbitrary map pindrop (lat, lng).
+    Returns HTTP 422 Unprocessable Entity when a Silent Reading Zone or out-of-bounds
+    coordinate is picked, or HTTP 200 with resolved hub & delivery fee when valid.
+    """
+    data = request.get_json(silent=True) or {}
+    zone_id = data.get("zone_id")
+    lat = data.get("lat")
+    lng = data.get("lng")
+
+    if zone_id is not None:
+        result = validate_drop_zone(int(zone_id))
+    elif lat is not None and lng is not None:
+        try:
+            result = validate_pin_coordinates(float(lat), float(lng))
+        except (TypeError, ValueError):
+            return jsonify({"error": "lat and lng must be valid numbers"}), 400
+    else:
+        return jsonify({"error": "zone_id or (lat, lng) coordinates are required"}), 400
+
+    if isinstance(result, ZoneValidationError):
+        return jsonify({
+            "valid": False,
+            "zone_id": result.zone.zone_id if result.zone else zone_id,
+            "zone_name": result.zone.name if result.zone else None,
+            "zone_type": result.zone.zone_type if result.zone else None,
+            "error": result.reason,
+        }), result.http_status
+
+    return jsonify({
+        "valid": True,
+        "zone_id": result.zone.zone_id,
+        "name": result.zone.name,
+        "zone_type": result.zone.zone_type,
+        "delivery_fee": result.delivery_fee,
+        "latitude": result.zone.latitude,
+        "longitude": result.zone.longitude,
     }), 200

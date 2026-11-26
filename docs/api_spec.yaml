@@ -635,4 +635,105 @@ paths:
       responses:
         "200":
           description: "Pickup confirmed."
+        "403":
+          description: "RBAC forbidden for non-rider roles."
         "404": { $ref: "#/components/responses/HTTP404NotFound" }
+
+  # --------------------------------------------------------------------------
+  # Map Zone Validation (Leaflet interactive map click)
+  # --------------------------------------------------------------------------
+  /zones/validate:
+    post:
+      summary: Validate selected map zone_id or dropped (lat, lng) coordinates (422 for Silent Reading Zones / out-of-bounds)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required: [zone_id]
+                  properties:
+                    zone_id: { type: integer }
+                - type: object
+                  required: [lat, lng]
+                  properties:
+                    lat: { type: number, format: float }
+                    lng: { type: number, format: float }
+      responses:
+        "200":
+          description: "Non-Reading Hub valid; snapped hub and delivery fee returned."
+        "422":
+          $ref: "#/components/responses/HTTP422ReadingZone"
+        "404":
+          $ref: "#/components/responses/HTTP404NotFound"
+
+  # --------------------------------------------------------------------------
+  # Vendor Kitchen & Admin Governance
+  # --------------------------------------------------------------------------
+  /vendors/{vendor_id}/orders:
+    get:
+      summary: List vendor kitchen orders (RBAC vendor_admin/admin)
+      parameters:
+        - name: vendor_id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200": { $ref: "#/components/responses/HTTP200OK" }
+
+  /vendors/{vendor_id}/menu/{item_id}:
+    patch:
+      summary: Update item stock availability or price (FR-006; RBAC vendor_admin/admin)
+      parameters:
+        - name: vendor_id
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: item_id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200": { $ref: "#/components/responses/HTTP200OK" }
+
+  /admin/overview:
+    get:
+      summary: System ledger reconciliation & zone governance overview (FR-025/FR-026; RBAC admin)
+      responses:
+        "200": { $ref: "#/components/responses/HTTP200OK" }
+
+  /admin/zones/{zone_id}:
+    patch:
+      summary: Calibrate zone coordinates (lat/lng), delivery fee, or reading hub policy (FR-025; RBAC admin)
+      parameters:
+        - name: zone_id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                delivery_fee: { type: integer }
+                zone_type: { type: string, enum: [reading_hub, non_reading_hub] }
+                latitude: { type: number, format: float }
+                longitude: { type: number, format: float }
+                description: { type: string }
+      responses:
+        "200": { $ref: "#/components/responses/HTTP200OK" }
+
+  /admin/zones/export-seed:
+    get:
+      summary: Export calibrated zones as JSON & Python seed tuples (FR-025; RBAC admin)
+      responses:
+        "200": { $ref: "#/components/responses/HTTP200OK" }
+
+  /admin/zones/sync-seed:
+    post:
+      summary: Persist calibrated DB zone coordinates to scripts/zones_calibrated.json (FR-025; RBAC admin)
+      responses:
+        "200": { $ref: "#/components/responses/HTTP200OK" }

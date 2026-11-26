@@ -13,11 +13,13 @@ Usage:
     python scripts/seed_db.py
 """
 
+import json
 import sqlite3
 import sys
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+CALIBRATED_ZONES_PATH = PROJECT_ROOT / "scripts" / "zones_calibrated.json"
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from backend.config import Config
@@ -25,30 +27,30 @@ from scripts.init_db import init_database
 
 
 ZONES = [
-    # Silent Reading Zones (reading_hub) — delivery strictly blocked (HTTP 422)
-    ("STMB Library", "reading_hub", 0, -1.3098, 36.8126, "Sir Thomas More Building Library"),
-    ("Usual Library", "reading_hub", 0, -1.3101, 36.8128, "Main Campus Library quiet area"),
-    ("Law Library", "reading_hub", 0, -1.3095, 36.8120, "Law School Library reading halls"),
-    ("Study Cubicles", "reading_hub", 0, -1.3099, 36.8123, "Student Center academic study cubicles"),
-    ("Computer Lab", "reading_hub", 0, -1.3104, 36.8130, "Faculty of IT computer laboratories"),
+    # Silent Reading Zones (reading_hub) — delivery strictly blocked (HTTP 422, 40m geofence)
+    ("STMB Library", "reading_hub", 0, -1.3094, 36.8118, "Sir Thomas More Building Library"),
+    ("Usual Library", "reading_hub", 0, -1.3096, 36.8127, "Main Campus Library quiet area"),
+    ("Law Library", "reading_hub", 0, -1.3087, 36.8121, "Law School Library reading halls"),
+    ("Study Cubicles", "reading_hub", 0, -1.3090, 36.8126, "Student Center academic study cubicles"),
+    ("Computer Lab", "reading_hub", 0, -1.3103, 36.8121, "Faculty of IT computer laboratories"),
 
     # Non-Reading Hubs (non_reading_hub) - Internal Campus (KES 50)
-    ("Gazebo Phase 1", "non_reading_hub", 50, -1.3092, 36.8135, "Phase 1 outdoor social gazebo"),
-    ("Gazebo Phase 2", "non_reading_hub", 50, -1.3088, 36.8140, "Phase 2 outdoor social gazebo"),
-    ("Sports Complex", "non_reading_hub", 50, -1.3082, 36.8145, "Sports complex pavilion seating"),
-    ("STC Courtyard", "non_reading_hub", 50, -1.3102, 36.8125, "Student Center open-air courtyard"),
-    ("Swimming Pool Area", "non_reading_hub", 50, -1.3085, 36.8142, "Campus swimming pool bleachers"),
-    ("Smoking Zone Phase 1", "non_reading_hub", 50, -1.3091, 36.8138, "Phase 1 designated smoking area"),
-    ("Smoking Zone Phase 2", "non_reading_hub", 50, -1.3089, 36.8143, "Phase 2 designated smoking area"),
+    ("Gazebo Phase 1", "non_reading_hub", 50, -1.3092, 36.8136, "Phase 1 outdoor social gazebo"),
+    ("Gazebo Phase 2", "non_reading_hub", 50, -1.3086, 36.8145, "Phase 2 outdoor social gazebo"),
+    ("Sports Complex", "non_reading_hub", 50, -1.3077, 36.8147, "Sports complex pavilion seating"),
+    ("STC Courtyard", "non_reading_hub", 50, -1.3106, 36.8133, "Student Center open-air courtyard"),
+    ("Swimming Pool Area", "non_reading_hub", 50, -1.3081, 36.8138, "Campus swimming pool bleachers"),
+    ("Smoking Zone Phase 1", "non_reading_hub", 50, -1.3097, 36.8141, "Phase 1 designated smoking area"),
+    ("Smoking Zone Phase 2", "non_reading_hub", 50, -1.3091, 36.8150, "Phase 2 designated smoking area"),
 
     # Non-Reading Hubs (non_reading_hub) - External Hostels (KES 100 - 120)
-    ("Madaraka Hostel A", "non_reading_hub", 100, -1.3115, 36.8150, "Madaraka student hostel block A entrance"),
-    ("Madaraka Hostel B", "non_reading_hub", 100, -1.3118, 36.8153, "Madaraka student hostel block B entrance"),
-    ("Madaraka Hostel C", "non_reading_hub", 100, -1.3121, 36.8156, "Madaraka student hostel block C entrance"),
-    ("Madaraka Hostel D", "non_reading_hub", 100, -1.3124, 36.8160, "Madaraka student hostel block D entrance"),
-    ("Qwetu Residences", "non_reading_hub", 110, -1.3130, 36.8170, "Qwetu student residence front gate"),
-    ("Kavoka Residences", "non_reading_hub", 110, -1.3135, 36.8175, "Kavoka hostels drop-off hub"),
-    ("Parallel Four", "non_reading_hub", 120, -1.3140, 36.8180, "Parallel Four residential block"),
+    ("Madaraka Hostel A", "non_reading_hub", 100, -1.3116, 36.8148, "Madaraka student hostel block A entrance"),
+    ("Madaraka Hostel B", "non_reading_hub", 100, -1.3120, 36.8153, "Madaraka student hostel block B entrance"),
+    ("Madaraka Hostel C", "non_reading_hub", 100, -1.3124, 36.8158, "Madaraka student hostel block C entrance"),
+    ("Madaraka Hostel D", "non_reading_hub", 100, -1.3128, 36.8163, "Madaraka student hostel block D entrance"),
+    ("Qwetu Residences", "non_reading_hub", 110, -1.3133, 36.8172, "Qwetu student residence front gate"),
+    ("Kavoka Residences", "non_reading_hub", 110, -1.3138, 36.8178, "Kavoka hostels drop-off hub"),
+    ("Parallel Four", "non_reading_hub", 120, -1.3143, 36.8184, "Parallel Four residential block"),
 ]
 
 USERS = [
@@ -81,6 +83,7 @@ VENDORS = [
     (2, 4, "STC Courtyard", "Strathmore Cafeteria", "Standard university dining & quick bites"),
     (3, 5, "STC Courtyard", "Spring Olive", "Fresh salads, grills, and juices"),
     (4, 6, "STC Courtyard", "Upesi", "Plant-based, vegan and dietary inclusive meals"),
+    (5, 4, "STC Courtyard", "Kilimanjaro", "Nyama choma, grills and Kenyan classics"),
 ]
 
 MENU_ITEMS = [
@@ -106,7 +109,34 @@ MENU_ITEMS = [
     (4, "Vegan Lentil Bowl", 140, "Vegan", 1),
     (4, "Vegetarian Pasta", 160, "Vegetarian", 1),
     (4, "Fruit Medley", 100, "Snacks", 1),
+
+    # Kilimanjaro (vendor_id=5)
+    (5, "Nyama Choma (250g)", 550, "Grills", 1),
+    (5, "Grilled Chicken (half)", 480, "Grills", 1),
+    (5, "Beef Stew & Rice", 300, "Mains", 1),
 ]
+
+
+def _load_seed_zones() -> list[tuple]:
+    """Load admin-calibrated zones if persisted, otherwise fall back to built-in ZONES."""
+    if CALIBRATED_ZONES_PATH.is_file():
+        try:
+            raw = json.loads(CALIBRATED_ZONES_PATH.read_text(encoding="utf-8"))
+            if isinstance(raw, list) and raw:
+                return [
+                    (
+                        z["name"],
+                        z["zone_type"],
+                        int(z["delivery_fee"]),
+                        float(z["latitude"]),
+                        float(z["longitude"]),
+                        z.get("description") or "",
+                    )
+                    for z in raw
+                ]
+        except Exception:
+            pass
+    return ZONES
 
 
 def seed_database(db_path: str = Config.DATABASE) -> None:
@@ -116,7 +146,8 @@ def seed_database(db_path: str = Config.DATABASE) -> None:
     conn.execute("PRAGMA foreign_keys = ON;")
     try:
         # 1. Seed Zones
-        for name, ztype, fee, lat, lng, desc in ZONES:
+        zones_to_seed = _load_seed_zones()
+        for name, ztype, fee, lat, lng, desc in zones_to_seed:
             conn.execute(
                 """
                 INSERT INTO Zone (name, zone_type, delivery_fee, latitude, longitude, description)
@@ -231,24 +262,27 @@ def seed_database(db_path: str = Config.DATABASE) -> None:
                 """
             )
 
-        # Also ensure standard open slot exists
-        open_slot = conn.execute(
-            "SELECT slot_id FROM PickupSlot WHERE vendor_id = 1 AND capacity = 10 AND booked_count = 0"
-        ).fetchone()
-
-        if not open_slot:
-            conn.execute(
-                """
-                INSERT INTO PickupSlot (vendor_id, slot_time, capacity, booked_count)
-                VALUES (1, '2026-11-24T12:50:00Z', 10, 0)
-                """
-            )
+        # Also ensure standard open slot exists for all vendors 1..5
+        for vid, _, _, _, _ in VENDORS:
+            open_slot = conn.execute(
+                "SELECT slot_id FROM PickupSlot WHERE vendor_id = ? AND booked_count < capacity LIMIT 1",
+                (vid,),
+            ).fetchone()
+            if not open_slot:
+                for t in ("2026-11-24T12:50:00Z", "2026-11-24T13:00:00Z", "2026-11-24T13:10:00Z"):
+                    conn.execute(
+                        """
+                        INSERT INTO PickupSlot (vendor_id, slot_time, capacity, booked_count)
+                        VALUES (?, ?, 10, 0)
+                        """,
+                        (vid, t),
+                    )
 
         conn.commit()
         print(f"[seed_db] ✅ Successfully seeded database at: {db_path}")
         print(f"          - 19 Campus Zones (5 SRZ Quiet Zones, 14 Non-Reading Hubs)")
         print(f"          - 9 Users (Chanteez Mwangi user_id=1, Demo Student, Riders, Admins)")
-        print(f"          - 4 Vendors (Pate, Strathmore Cafeteria, Spring Olive, Upesi)")
+        print(f"          - {len(VENDORS)} Vendors (Pate, Strathmore Cafeteria, Spring Olive, Upesi, Kilimanjaro)")
         print(f"          - Menu items and Pickup Slots (including 1 full slot with capacity 10/10)")
 
     except Exception as exc:
